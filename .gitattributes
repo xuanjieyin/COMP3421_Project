@@ -1,0 +1,2 @@
+# Keep checked-out line endings stable so the Docker image and CI see the same text.
+* text=auto eol=lf
