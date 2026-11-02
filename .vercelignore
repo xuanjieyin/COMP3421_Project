@@ -1,0 +1,10 @@
+.env
+.env*.local
+.env.docker
+node_modules
+.next
+e2e
+test-results
+playwright-report
+blob-report
+*.log
