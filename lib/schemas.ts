@@ -1,0 +1,89 @@
+import { z } from "zod";
+import {
+  CAMPUS_DOMAIN,
+  CATEGORY_IDS,
+  CONDITION_IDS,
+  MAX_PHOTO_BYTES,
+  ZONE_IDS,
+} from "./constants";
+import { HttpError } from "./http";
+
+const emailString = z
+  .string()
+  .trim()
+  .refine((v) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v), "Enter a valid email.");
+
+// Registration is limited to PolyU email addresses.
+export const registerSchema = z.object({
+  email: emailString.refine(
+    (v) => v.toLowerCase().endsWith(CAMPUS_DOMAIN),
+    `Use your PolyU address (${CAMPUS_DOMAIN}).`,
+  ),
+  name: z.string().trim().min(2, "At least 2 characters.").max(40),
+  password: z.string().min(8, "At least 8 characters.").max(72),
+});
+
+export const loginSchema = z.object({
+  email: emailString,
+  password: z.string().min(1, "Password is required."),
+});
+
+export const listingInput = z.object({
+  title: z.string().trim().min(3, "At least 3 characters.").max(80),
+  description: z.string().trim().min(10, "Say a bit more.").max(2000),
+  price: z.number().int().min(0).max(200_000),
+  category: z.string().refine((v) => CATEGORY_IDS.includes(v), "Unknown category."),
+  condition: z.string().refine((v) => CONDITION_IDS.includes(v), "Unknown condition."),
+  zone: z.string().refine((v) => ZONE_IDS.includes(v), "Unknown meeting zone."),
+  photo: z
+    .string()
+    .regex(/^data:image\/(png|jpeg|webp);base64,/, "Photo must be a PNG, JPEG or WebP.")
+    .nullable()
+    .optional(),
+});
+
+export const listingPatch = listingInput.partial();
+
+export const dealInput = z.object({
+  windowStart: z.string().min(1, "Pick a start time."),
+  windowEnd: z.string().min(1, "Pick an end time."),
+  note: z.string().trim().max(200).optional(),
+});
+
+export const dealAction = z.object({
+  action: z.enum(["accept", "decline", "complete", "cancel"]),
+});
+
+export const reviewInput = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(500).optional(),
+});
+
+export const reportInput = z.object({
+  listingId: z.string().min(1),
+  reason: z.string().trim().min(5, "Tell us what is wrong.").max(300),
+});
+
+export const modActionInput = z.object({
+  action: z.enum(["remove", "dismiss"]),
+});
+
+export const userActionInput = z.object({
+  action: z.enum(["suspend", "restore"]),
+});
+
+// Turn a data URL into bytes and reject anything over 2 MB.
+export function decodePhoto(dataUrl: string): { bytes: Buffer; type: string } {
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,(.+)$/s.exec(dataUrl);
+  if (!match) throw new HttpError(400, "BAD_PHOTO", "Photo must be PNG, JPEG or WebP.");
+  const bytes = Buffer.from(match[2], "base64");
+  if (bytes.byteLength > MAX_PHOTO_BYTES) {
+    throw new HttpError(400, "PHOTO_TOO_LARGE", "Photos must be 2 MB or smaller.");
+  }
+  return { bytes, type: match[1] };
+}
+
+export function photoToDataUrl(photo: Uint8Array | null, type: string | null) {
+  if (!photo) return null;
+  return `data:${type ?? "image/jpeg"};base64,${Buffer.from(photo).toString("base64")}`;
+}

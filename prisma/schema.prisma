@@ -1,12 +1,16 @@
-// Campus Swap data model: five tables, five deal states.
+// Campus Swap database schema.
+// Photos are stored in the database because Vercel has no writable disk.
+// The "one live deal per listing" rule is a partial unique index, added in
+// prisma/migrations/*_one_live_deal/migration.sql
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")      // pooled connection
+  directUrl = env("DIRECT_URL")        // direct connection, used by migrations
 }
 
 enum Role {
@@ -15,8 +19,9 @@ enum Role {
 }
 
 enum ListingStatus {
-  ACTIVE
-  WITHDRAWN
+  AVAILABLE
+  RESERVED
+  SOLD
   EXPIRED
   REMOVED
 }
@@ -24,74 +29,71 @@ enum ListingStatus {
 enum DealStatus {
   PENDING
   ACCEPTED
+  COMPLETED
   DECLINED
   CANCELLED
-  COMPLETED
 }
 
 enum ReportStatus {
   OPEN
-  RESOLVED
+  ACTIONED
   DISMISSED
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  role         Role     @default(STUDENT)
-  suspended    Boolean  @default(false)
-  score        Float?
-  scoreCount   Int      @default(0)
-  createdAt    DateTime @default(now())
+  role         Role      @default(STUDENT)
+  score        Float     @default(0)
+  scoreCount   Int       @default(0)
+  suspendedAt  DateTime?
+  createdAt    DateTime  @default(now())
 
-  listings     Listing[]
-  buyerDeals   Deal[]    @relation("BuyerDeals")
-  authoredReviews Review[]
-  reports      Report[]
+  listings Listing[]
+  deals    Deal[]    @relation("Buyer")
+  written  Review[]  @relation("Author")
+  received Review[]  @relation("Target")
+  reports  Report[]  @relation("Reporter")
 }
 
 model Listing {
   id          String        @id @default(cuid())
+  sellerId    String
   title       String
   description String
   price       Int
   category    String
   condition   String
   zone        String
-  photoUrl    String?
-  status      ListingStatus @default(ACTIVE)
-  expiresAt   DateTime
+  photo       Bytes?
+  photoType   String?
+  status      ListingStatus @default(AVAILABLE)
   createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  expiresAt   DateTime
 
-  sellerId String
-  seller   User   @relation(fields: [sellerId], references: [id], onDelete: Cascade)
-
+  seller  User     @relation(fields: [sellerId], references: [id])
   deals   Deal[]
   reports Report[]
 
+  @@index([status, category, zone])
   @@index([sellerId])
-  @@index([status, expiresAt])
-  @@index([status, category])
 }
 
 model Deal {
   id          String     @id @default(cuid())
+  listingId   String
+  buyerId     String
   windowStart DateTime
   windowEnd   DateTime
+  note        String?
   status      DealStatus @default(PENDING)
   createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
 
-  listingId String
-  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-
-  buyerId String
-  buyer   User   @relation("BuyerDeals", fields: [buyerId], references: [id], onDelete: Cascade)
-
-  review Review?
+  listing Listing  @relation(fields: [listingId], references: [id])
+  buyer   User     @relation("Buyer", fields: [buyerId], references: [id])
+  review  Review?
 
   @@index([listingId, status])
   @@index([buyerId])
@@ -99,31 +101,30 @@ model Deal {
 
 model Review {
   id        String   @id @default(cuid())
+  dealId    String   @unique
+  authorId  String
+  targetId  String
   rating    Int
   comment   String?
   createdAt DateTime @default(now())
 
-  dealId String @unique
-  deal   Deal   @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  deal   Deal @relation(fields: [dealId], references: [id])
+  author User @relation("Author", fields: [authorId], references: [id])
+  target User @relation("Target", fields: [targetId], references: [id])
 
-  authorId String
-  author   User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
-
-  @@index([authorId])
+  @@index([targetId])
 }
 
 model Report {
-  id        String       @id @default(cuid())
-  reason    String
-  status    ReportStatus @default(OPEN)
-  createdAt DateTime     @default(now())
-
-  listingId String
-  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-
+  id         String       @id @default(cuid())
+  listingId  String
   reporterId String
-  reporter   User   @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+
+  listing  Listing @relation(fields: [listingId], references: [id])
+  reporter User    @relation("Reporter", fields: [reporterId], references: [id])
 
   @@index([status])
-  @@index([listingId])
 }

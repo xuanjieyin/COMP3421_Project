@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import DealActions from "@/components/DealActions";
+import ReviewForm from "@/components/ReviewForm";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+const PILL: Record<string, string> = {
+  PENDING: "border-amber-300 bg-amber-50 text-amber-800",
+  ACCEPTED: "border-blue-300 bg-blue-50 text-blue-800",
+  COMPLETED: "border-emerald-300 bg-emerald-50 text-emerald-800",
+  DECLINED: "border-neutral-300 bg-neutral-50 text-neutral-600",
+  CANCELLED: "border-neutral-300 bg-neutral-50 text-neutral-600",
+};
+
+export default async function MyDealsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const deals = await prisma.deal.findMany({
+    where: {
+      OR: [{ buyerId: user.id }, { listing: { sellerId: user.id } }],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 50,
+    include: {
+      listing: { select: { id: true, title: true, price: true, sellerId: true } },
+      buyer: { select: { id: true, name: true } },
+      review: { select: { id: true } },
+    },
+  });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="text-2xl font-bold tracking-tight">My deals</h1>
+
+      {deals.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-neutral-300 p-10 text-center">
+          <p className="text-sm text-neutral-600">No deals yet.</p>
+          <Link href="/" className="mt-2 inline-block text-sm font-medium underline">Browse listings</Link>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {deals.map((deal) => {
+            const isSeller = deal.listing.sellerId === user.id;
+            const actions =
+              deal.status === "PENDING" && isSeller
+                ? (["accept", "decline"] as const)
+                : deal.status === "ACCEPTED" && isSeller
+                  ? (["complete", "cancel"] as const)
+                  : deal.status === "ACCEPTED" && !isSeller
+                    ? (["cancel"] as const)
+                    : ([] as const);
+
+            const canReview = deal.status === "COMPLETED" && !deal.review;
+
+            return (
+              <li key={deal.id} className="rounded-lg border border-neutral-200 p-4">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <Link href={`/listings/${deal.listing.id}`} className="font-medium hover:underline">
+                    {deal.listing.title}
+                  </Link>
+                  <span className="text-sm text-neutral-600">HK${deal.listing.price}</span>
+                  <span className={`rounded-full border px-2 py-0.5 text-xs ${PILL[deal.status] ?? PILL.CANCELLED}`}>
+                    {deal.status.toLowerCase()}
+                  </span>
+                  <span className="text-xs text-neutral-500">
+                    {isSeller ? `buyer: ${deal.buyer.name}` : "you are the buyer"}
+                  </span>
+                </div>
+
+                <p className="mt-2 text-xs text-neutral-600">
+                  Pickup {deal.windowStart.toLocaleString()} – {deal.windowEnd.toLocaleTimeString()}
+                </p>
+                {deal.note && <p className="mt-1 text-xs text-neutral-600">“{deal.note}”</p>}
+
+                <div className="mt-3 flex flex-wrap items-start gap-4">
+                  <DealActions dealId={deal.id} actions={[...actions]} />
+                  {canReview && <ReviewForm dealId={deal.id} />}
+                  {deal.review && <span className="text-xs text-neutral-500">You already rated this deal.</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,87 @@
+import { Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { daysFromNow, isExpired, minutesAgo } from "@/lib/dates";
+import { HttpError, readJson, route } from "@/lib/http";
+import { dealInput } from "@/lib/schemas";
+import { publicDeal } from "@/lib/serialize";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+const LIVE = ["PENDING", "ACCEPTED"] as const;
+const MAX_WINDOW_DAYS = 14;
+
+export const POST = route(async (req, ctx: Ctx) => {
+  const { id } = await ctx.params;
+  const user = await requireUser();
+  const input = dealInput.parse(await readJson(req));
+
+  const listing = await prisma.listing.findUnique({ where: { id } });
+  if (!listing) throw new HttpError(404, "NOT_FOUND", "That listing does not exist.");
+  if (listing.sellerId === user.id) {
+    throw new HttpError(403, "OWN_LISTING", "You cannot reserve your own listing.");
+  }
+  if (listing.status !== "AVAILABLE" || isExpired(listing.expiresAt)) {
+    throw new HttpError(409, "NOT_AVAILABLE", "This listing is no longer available.");
+  }
+
+  const start = new Date(input.windowStart);
+  const end = new Date(input.windowEnd);
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new HttpError(400, "BAD_WINDOW", "Pick a valid pickup window.");
+  }
+  if (end <= start) {
+    throw new HttpError(400, "BAD_WINDOW", "The window must end after it starts.");
+  }
+  if (start.getTime() < minutesAgo(1)) {
+    throw new HttpError(400, "BAD_WINDOW", "Pick a window in the future.");
+  }
+  if (start.getTime() > daysFromNow(MAX_WINDOW_DAYS).getTime()) {
+    throw new HttpError(400, "BAD_WINDOW", "Pick a window within two weeks.");
+  }
+
+  // The unique index also enforces this; checking first gives a clear error.
+  const live = await prisma.deal.count({
+    where: { listingId: id, status: { in: [...LIVE] } },
+  });
+  if (live > 0) {
+    throw new HttpError(409, "ALREADY_RESERVED", "Someone already has a live deal on this listing.");
+  }
+
+  try {
+    const deal = await prisma.deal.create({
+      data: {
+        listingId: id,
+        buyerId: user.id,
+        windowStart: start,
+        windowEnd: end,
+        note: input.note?.trim() || null,
+      },
+    });
+    return NextResponse.json(publicDeal(deal), { status: 201 });
+  } catch (err) {
+    // unique index deal_one_live_per_listing
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new HttpError(409, "ALREADY_RESERVED", "Someone already has a live deal on this listing.");
+    }
+    throw err;
+  }
+});
+
+export const GET = route(async (_req, ctx: Ctx) => {
+  const { id } = await ctx.params;
+  const user = await requireUser();
+
+  const listing = await prisma.listing.findUnique({ where: { id } });
+  if (!listing) throw new HttpError(404, "NOT_FOUND", "That listing does not exist.");
+  if (listing.sellerId !== user.id) {
+    throw new HttpError(403, "FORBIDDEN", "Only the seller can see every request.");
+  }
+
+  const deals = await prisma.deal.findMany({
+    where: { listingId: id, status: { in: [...LIVE] } },
+    orderBy: { createdAt: "desc" },
+  });
+  return NextResponse.json({ deals: deals.map(publicDeal) });
+});

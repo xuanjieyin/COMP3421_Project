@@ -1,41 +1,57 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
+/** Error with an HTTP status; route() converts it into a JSON response. */
 export class HttpError extends Error {
   constructor(
-    readonly status: number,
+    public status: number,
+    public code: string,
     message: string,
   ) {
     super(message);
-    this.name = "HttpError";
   }
 }
 
-export function jsonError(error: unknown): NextResponse {
-  if (error instanceof HttpError) {
-    return NextResponse.json({ error: error.message }, { status: error.status });
-  }
-
-  if (error instanceof ZodError) {
-    return NextResponse.json(
-      { error: "Please check the highlighted fields.", fields: error.flatten().fieldErrors },
-      { status: 422 },
-    );
-  }
-
-  console.error(error);
-  return NextResponse.json({ error: "Something went wrong on our side." }, { status: 500 });
+export function jsonError(status: number, code: string, message: string) {
+  return NextResponse.json({ error: { code, message } }, { status });
 }
 
-export function jsonOk<T>(data: T, status = 200): NextResponse {
-  return NextResponse.json(data, { status });
+/**
+ * Wraps a route handler: every failure becomes { error: { code, message } }.
+ */
+export function route(fn: (req: Request, ctx: any) => Promise<NextResponse>) {
+  return async (req: Request, ctx: any): Promise<NextResponse> => {
+    try {
+      return await fn(req, ctx);
+    } catch (err) {
+      if (err instanceof HttpError) {
+        return jsonError(err.status, err.code, err.message);
+      }
+      if (err instanceof ZodError) {
+        return NextResponse.json(
+          {
+            error: {
+              code: "INVALID_INPUT",
+              message: "Some fields are invalid.",
+              fields: err.issues.map((i) => ({
+                path: i.path.join("."),
+                message: i.message,
+              })),
+            },
+          },
+          { status: 400 },
+        );
+      }
+      console.error("[api] unexpected error", err);
+      return jsonError(500, "INTERNAL", "Something went wrong.");
+    }
+  };
 }
 
-/** Parses a JSON body, turning malformed input into a 400 instead of a crash. */
-export async function readJson(request: Request): Promise<unknown> {
+export async function readJson<T>(req: Request): Promise<T> {
   try {
-    return await request.json();
+    return (await req.json()) as T;
   } catch {
-    throw new HttpError(400, "Expected a JSON body.");
+    throw new HttpError(400, "INVALID_JSON", "Body must be valid JSON.");
   }
 }
