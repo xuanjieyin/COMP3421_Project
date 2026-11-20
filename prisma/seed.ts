@@ -15,7 +15,9 @@ type Seed = {
 const USERS: Seed[] = [
   { email: "xuanjie.yin@connect.polyu.hk", name: "YIN Xuanjie", role: "STUDENT" },
   { email: "kai.man.kwan@connect.polyu.hk", name: "KWAN Kai Man", role: "STUDENT" },
-  { email: "ho.lam.chan@connect.polyu.hk", name: "CHAN Ho Lam", role: "STUDENT" },
+  { email: "demo.student@connect.polyu.hk", name: "Demo Student", role: "STUDENT" },
+  { email: "demo.seller@connect.polyu.hk", name: "Demo Seller", role: "STUDENT" },
+  { email: "demo.buyer@connect.polyu.hk", name: "Demo Buyer", role: "STUDENT" },
   { email: "moderator@connect.polyu.hk", name: "Campus Moderator", role: "MODERATOR" },
 ];
 

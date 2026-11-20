@@ -72,7 +72,9 @@ All seeded accounts use the password `password123`.
 |---|---|
 | `xuanjie.yin@connect.polyu.hk` | student |
 | `kai.man.kwan@connect.polyu.hk` | student |
-| `ho.lam.chan@connect.polyu.hk` | student |
+| `demo.student@connect.polyu.hk` | student |
+| `demo.seller@connect.polyu.hk` | student |
+| `demo.buyer@connect.polyu.hk` | student |
 | `moderator@connect.polyu.hk` | moderator |
 
 The seed script also creates 12 listings and one completed deal with a review, so the
