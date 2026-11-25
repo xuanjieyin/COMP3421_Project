@@ -93,8 +93,9 @@ All seeded accounts use the password `password123`.
 | `demo.buyer@connect.polyu.hk` | student |
 | `moderator@connect.polyu.hk` | moderator |
 
-The seed script also creates 12 listings and one completed deal with a review, so the
-profile pages are not empty.
+The seed script also creates 12 listings, each with a photo from `prisma/demo-photos/`,
+and one completed deal with a review, so the profile pages are not empty. Re-running the
+seed attaches the photos to demo listings that were created before the images existed.
 
 ## Production build
 
@@ -156,6 +157,7 @@ prisma/
   schema.prisma     seven tables
   migrations/       multiple pending offers, seller pickup spots, deal meeting points, notifications
   seed.ts           demo data
+  demo-photos/      PNG photos for the demo listings (credits in CREDITS.md)
 tools/
   extract-campus-map.py   rebuilds lib/campus/map-data.json from the Campus Navigator
 ```
