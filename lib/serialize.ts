@@ -1,4 +1,4 @@
-import type { Deal, Listing, Review, User } from "@prisma/client";
+import type { Deal, Listing, PickupSpot, Review, User } from "@prisma/client";
 
 /** User fields that are safe to return to the client. */
 export function publicUser(u: User) {
@@ -14,6 +14,10 @@ export function publicUser(u: User) {
   };
 }
 
+export function publicSpot(s: PickupSpot) {
+  return { id: s.id, label: s.label, lat: s.lat, lng: s.lng };
+}
+
 export function listingSummary(l: Listing) {
   return {
     id: l.id,
@@ -21,7 +25,6 @@ export function listingSummary(l: Listing) {
     price: l.price,
     category: l.category,
     condition: l.condition,
-    zone: l.zone,
     status: l.status,
     createdAt: l.createdAt,
     expiresAt: l.expiresAt,
@@ -29,11 +32,21 @@ export function listingSummary(l: Listing) {
   };
 }
 
-export function publicListing(l: Listing & { seller?: User | null }) {
+export function publicListing(
+  l: Listing & { seller?: (User & { spots?: PickupSpot[] }) | null },
+) {
   return {
     ...listingSummary(l),
     description: l.description,
-    seller: l.seller ? { id: l.seller.id, name: l.seller.name, score: l.seller.score, scoreCount: l.seller.scoreCount } : null,
+    seller: l.seller
+      ? {
+          id: l.seller.id,
+          name: l.seller.name,
+          score: l.seller.score,
+          scoreCount: l.seller.scoreCount,
+          spots: (l.seller.spots ?? []).map(publicSpot),
+        }
+      : null,
   };
 }
 

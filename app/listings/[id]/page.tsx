@@ -1,12 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DealActions from "@/components/DealActions";
 import DealForm from "@/components/DealForm";
+import SellerSpotMap from "@/components/SellerSpotMap";
 import ReportForm from "@/components/ReportForm";
 import { getCurrentUser } from "@/lib/auth";
-import { categoryName, conditionName, zoneName } from "@/lib/constants";
+import { categoryName, conditionName } from "@/lib/constants";
 import { prisma } from "@/lib/db";
-import { isExpired } from "@/lib/dates";
+import { isExpired, timeAgo } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -14,14 +16,29 @@ const LIVE = ["PENDING", "ACCEPTED"] as const;
 
 type PageProps = { params: Promise<{ id: string }> };
 
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { id } = await params;
+  const listing = await prisma.listing.findUnique({
+    where: { id },
+    select: { title: true, price: true, description: true },
+  });
+  if (!listing) return { title: "Listing not found — Campus Swap" };
+  return {
+    title: `${listing.title} — HK$${listing.price} — Campus Swap`,
+    description: listing.description.slice(0, 160),
+  };
+}
+
 export default async function ListingPage({ params }: PageProps) {
   const { id } = await params;
 
   const listing = await prisma.listing.findUnique({
     where: { id },
-    include: { seller: true },
+    include: { seller: { include: { spots: true } } },
   });
   if (!listing) notFound();
+
+  const spots = listing.seller.spots;
 
   const viewer = await getCurrentUser();
   const isOwner = viewer?.id === listing.sellerId;
@@ -68,8 +85,16 @@ export default async function ListingPage({ params }: PageProps) {
             <h1 className="text-2xl font-bold tracking-tight">{listing.title}</h1>
             <p className="mt-1 text-xl font-semibold">HK${listing.price}</p>
             <p className="mt-2 text-sm text-neutral-600">
-              {categoryName(listing.category)} · {conditionName(listing.condition)} · meet at {zoneName(listing.zone)}
+              {categoryName(listing.category)} · {conditionName(listing.condition)}
             </p>
+            {isOwner && (
+              <Link
+                href={`/listings/${listing.id}/edit`}
+                className="mt-2 inline-block text-sm font-medium underline"
+              >
+                Edit this listing
+              </Link>
+            )}
           </div>
 
           <div className="rounded-lg border border-neutral-200 p-4 text-sm">
@@ -88,7 +113,7 @@ export default async function ListingPage({ params }: PageProps) {
             <dt className="text-neutral-500">Status</dt>
             <dd className="font-medium">{listing.status.toLowerCase()}</dd>
             <dt className="text-neutral-500">Posted</dt>
-            <dd>{listing.createdAt.toLocaleDateString()}</dd>
+            <dd>{timeAgo(listing.createdAt)}</dd>
             <dt className="text-neutral-500">Expires</dt>
             <dd>{expired ? "expired" : listing.expiresAt.toLocaleDateString()}</dd>
           </dl>
@@ -125,6 +150,24 @@ export default async function ListingPage({ params }: PageProps) {
           )}
         </div>
       </div>
+
+      {spots.length > 0 && (
+        <section className="rounded-lg border border-neutral-200 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <div>
+              <p className="text-sm font-medium">Where you will meet</p>
+              <p className="mt-1 text-xs text-neutral-600">
+                {listing.seller.name} hands items over at one of these spots.
+              </p>
+            </div>
+            <p className="text-[11px] text-neutral-500">Drag to pan · Ctrl + scroll to zoom</p>
+          </div>
+          <SellerSpotMap
+            spots={spots}
+            label={`Pickup spots offered by ${listing.seller.name}`}
+          />
+        </section>
+      )}
     </div>
   );
 }

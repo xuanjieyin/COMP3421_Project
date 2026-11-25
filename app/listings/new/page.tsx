@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { CATEGORIES, CONDITIONS, MAX_PHOTO_BYTES, ZONES } from "@/lib/constants";
+import { useEffect, useState } from "react";
+import { CATEGORIES, CONDITIONS, MAX_PHOTO_BYTES } from "@/lib/constants";
+
+type Spot = { id: string; label: string; lat: number; lng: number };
 
 export default function NewListingPage() {
   const router = useRouter();
@@ -10,6 +13,30 @@ export default function NewListingPage() {
   const [pending, setPending] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [spots, setSpots] = useState<Spot[] | null>(null);
+  const [signedIn, setSignedIn] = useState(true);
+
+  // Pickup spots live on the seller's profile, so the form only shows them.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/me/spots")
+      .then(async (res) => {
+        if (cancelled) return;
+        if (res.status === 401) {
+          setSignedIn(false);
+          setSpots([]);
+          return;
+        }
+        const data = await res.json().catch(() => null);
+        setSpots(data?.spots ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setSpots([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function onPhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -48,7 +75,6 @@ export default function NewListingPage() {
         price: Number(fd.get("price")),
         category: fd.get("category"),
         condition: fd.get("condition"),
-        zone: fd.get("zone"),
         photo,
       }),
     });
@@ -64,10 +90,10 @@ export default function NewListingPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold tracking-tight">Sell something</h1>
       <p className="mt-1 text-sm text-neutral-600">
-        One photo, a real price, and where you would like to meet.
+        One photo, a real price, and your saved pickup spots.
       </p>
 
       <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
@@ -104,15 +130,28 @@ export default function NewListingPage() {
               ))}
             </select>
           </label>
+        </div>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Meet at</span>
-            <select name="zone" required className="rounded-md border border-neutral-300 px-3 py-2 text-sm">
-              {ZONES.map((z) => (
-                <option key={z.id} value={z.id}>{z.name}</option>
-              ))}
-            </select>
-          </label>
+        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="text-sm font-medium">Pickup spots</span>
+            <Link href="/me/spots" className="text-xs font-medium underline">
+              Manage spots
+            </Link>
+          </div>
+          {spots === null ? (
+            <p className="text-xs text-neutral-500">Loading your spots…</p>
+          ) : spots.length > 0 ? (
+            <p className="text-xs text-neutral-600">{spots.map((spot) => spot.label).join(" · ")}</p>
+          ) : (
+            <p className="text-xs text-neutral-600">
+              You have no pickup spots yet.{" "}
+              <Link href="/me/spots" className="underline">
+                Add one
+              </Link>{" "}
+              so buyers know where to meet you.
+            </p>
+          )}
         </div>
 
         <label className="flex flex-col gap-1">
@@ -126,7 +165,17 @@ export default function NewListingPage() {
 
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
-        <button type="submit" disabled={pending} className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">
+        {!signedIn && (
+          <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            You need an account to publish.{" "}
+            <Link href="/login?next=/listings/new" className="font-medium underline">
+              Sign in
+            </Link>{" "}
+            and you will come straight back to this form.
+          </p>
+        )}
+
+        <button type="submit" disabled={pending || !signedIn} className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-60">
           {pending ? "Publishing…" : "Publish"}
         </button>
       </form>

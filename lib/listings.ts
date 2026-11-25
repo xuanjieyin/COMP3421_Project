@@ -13,7 +13,6 @@ export const SORTS: { id: SortKey; label: string }[] = [
 export type ListingFilters = {
   q: string;
   category: string;
-  zone: string;
   min: number | null;
   max: number | null;
   sort: SortKey;
@@ -39,7 +38,6 @@ export function parseFilters(input: RawParams): ListingFilters {
   return {
     q: (one("q") ?? "").trim().slice(0, 80),
     category: one("category") ?? "",
-    zone: one("zone") ?? "",
     min: num(one("min")),
     max: num(one("max")),
     sort,
@@ -54,7 +52,6 @@ export function buildWhere(f: ListingFilters): Prisma.ListingWhereInput {
     expiresAt: { gt: new Date() },
   };
   if (f.category) where.category = f.category;
-  if (f.zone) where.zone = f.zone;
   if (f.min !== null || f.max !== null) {
     where.price = {
       ...(f.min !== null ? { gte: f.min } : {}),
@@ -91,7 +88,6 @@ export async function findListings(f: ListingFilters) {
         price: true,
         category: true,
         condition: true,
-        zone: true,
         photoType: true,
         createdAt: true,
       },

@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { CAMPUS_BOUNDS } from "./campus/place";
 import {
   CAMPUS_DOMAIN,
   CATEGORY_IDS,
   CONDITION_IDS,
   MAX_PHOTO_BYTES,
-  ZONE_IDS,
 } from "./constants";
 import { HttpError } from "./http";
 
@@ -34,7 +34,6 @@ export const listingInput = z.object({
   price: z.number().int().min(0).max(200_000),
   category: z.string().refine((v) => CATEGORY_IDS.includes(v), "Unknown category."),
   condition: z.string().refine((v) => CONDITION_IDS.includes(v), "Unknown condition."),
-  zone: z.string().refine((v) => ZONE_IDS.includes(v), "Unknown meeting zone."),
   photo: z
     .string()
     .regex(/^data:image\/(png|jpeg|webp);base64,/, "Photo must be a PNG, JPEG or WebP.")
@@ -43,6 +42,15 @@ export const listingInput = z.object({
 });
 
 export const listingPatch = listingInput.partial();
+
+// A pickup spot sits inside the campus bounds so the map stays useful.
+export const spotInput = z.object({
+  label: z.string().trim().min(2, "Give the spot a name.").max(60),
+  lat: z.number().min(CAMPUS_BOUNDS.minLat).max(CAMPUS_BOUNDS.maxLat),
+  lng: z.number().min(CAMPUS_BOUNDS.minLng).max(CAMPUS_BOUNDS.maxLng),
+});
+
+export const spotPatch = spotInput.pick({ label: true });
 
 export const dealInput = z.object({
   windowStart: z.string().min(1, "Pick a start time."),

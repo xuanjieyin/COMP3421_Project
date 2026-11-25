@@ -9,8 +9,8 @@ generator client {
 
 datasource db {
   provider  = "postgresql"
-  url       = env("DATABASE_URL")      // pooled connection
-  directUrl = env("DIRECT_URL")        // direct connection, used by migrations
+  url       = env("DATABASE_URL") // pooled connection
+  directUrl = env("DIRECT_URL") // direct connection, used by migrations
 }
 
 enum Role {
@@ -52,10 +52,25 @@ model User {
   createdAt    DateTime  @default(now())
 
   listings Listing[]
-  deals    Deal[]    @relation("Buyer")
-  written  Review[]  @relation("Author")
-  received Review[]  @relation("Target")
-  reports  Report[]  @relation("Reporter")
+  spots    PickupSpot[]
+  deals    Deal[]       @relation("Buyer")
+  written  Review[]     @relation("Author")
+  received Review[]     @relation("Target")
+  reports  Report[]     @relation("Reporter")
+}
+
+/// Where a seller is happy to hand items over. Every listing they own uses these spots.
+model PickupSpot {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  lat       Float
+  lng       Float
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Listing {
@@ -66,7 +81,6 @@ model Listing {
   price       Int
   category    String
   condition   String
-  zone        String
   photo       Bytes?
   photoType   String?
   status      ListingStatus @default(AVAILABLE)
@@ -77,7 +91,7 @@ model Listing {
   deals   Deal[]
   reports Report[]
 
-  @@index([status, category, zone])
+  @@index([status, category])
   @@index([sellerId])
 }
 
@@ -91,8 +105,8 @@ model Deal {
   status      DealStatus @default(PENDING)
   createdAt   DateTime   @default(now())
 
-  listing Listing  @relation(fields: [listingId], references: [id])
-  buyer   User     @relation("Buyer", fields: [buyerId], references: [id])
+  listing Listing @relation(fields: [listingId], references: [id])
+  buyer   User    @relation("Buyer", fields: [buyerId], references: [id])
   review  Review?
 
   @@index([listingId, status])

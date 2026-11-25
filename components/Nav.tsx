@@ -1,4 +1,5 @@
 import Link from "next/link";
+import NavLinks from "@/components/NavLinks";
 import { getCurrentUser } from "@/lib/auth";
 
 export default async function Nav() {
@@ -11,29 +12,7 @@ export default async function Nav() {
           Campus Swap
         </Link>
 
-        <nav className="flex flex-wrap items-center gap-4 text-sm text-neutral-700">
-          <Link href="/" className="hover:text-neutral-900">
-            Browse
-          </Link>
-          {user && (
-            <>
-              <Link href="/listings/new" className="hover:text-neutral-900">
-                Sell
-              </Link>
-              <Link href="/me/listings" className="hover:text-neutral-900">
-                My listings
-              </Link>
-              <Link href="/me/deals" className="hover:text-neutral-900">
-                My deals
-              </Link>
-              {user.role === "MODERATOR" && (
-                <Link href="/mod" className="font-medium text-red-700 hover:text-red-800">
-                  Moderation
-                </Link>
-              )}
-            </>
-          )}
-        </nav>
+        <NavLinks signedIn={Boolean(user)} isModerator={user?.role === "MODERATOR"} />
 
         <div className="ml-auto flex items-center gap-3 text-sm">
           {user ? (

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { categoryName, conditionName, zoneName } from "@/lib/constants";
+import { categoryName, conditionName } from "@/lib/constants";
+import { timeAgo } from "@/lib/dates";
 
 type Props = {
   id: string;
@@ -7,11 +8,11 @@ type Props = {
   price: number;
   category: string;
   condition: string;
-  zone: string;
   hasPhoto: boolean;
+  postedAt: Date;
 };
 
-export default function ListingCard({ id, title, price, category, condition, zone, hasPhoto }: Props) {
+export default function ListingCard({ id, title, price, category, condition, hasPhoto, postedAt }: Props) {
   return (
     <Link
       href={`/listings/${id}`}
@@ -35,8 +36,9 @@ export default function ListingCard({ id, title, price, category, condition, zon
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="line-clamp-2 text-sm font-medium group-hover:underline">{title}</p>
         <p className="text-base font-semibold">HK${price}</p>
-        <p className="mt-auto text-xs text-neutral-500">
-          {conditionName(condition)} · {zoneName(zone)}
+        <p className="mt-auto text-xs text-neutral-500">{conditionName(condition)}</p>
+        <p className="text-xs text-neutral-400" title={postedAt.toLocaleString()}>
+          Listed {timeAgo(postedAt)}
         </p>
       </div>
     </Link>

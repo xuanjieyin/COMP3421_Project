@@ -29,7 +29,6 @@ export const POST = route(async (req) => {
       price: data.price,
       category: data.category,
       condition: data.condition,
-      zone: data.zone,
       photo: photo ? new Uint8Array(photo.bytes) : null,
       photoType: photo?.type ?? null,
       expiresAt: daysFromNow(LISTING_TTL_DAYS),

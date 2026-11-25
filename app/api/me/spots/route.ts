@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { HttpError, readJson, route } from "@/lib/http";
+import { spotInput } from "@/lib/schemas";
+import { publicSpot } from "@/lib/serialize";
+
+const MAX_SPOTS = 8;
+
+export const GET = route(async () => {
+  const user = await requireUser();
+  const spots = await prisma.pickupSpot.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "asc" },
+  });
+  return NextResponse.json({ spots: spots.map(publicSpot) });
+});
+
+export const POST = route(async (req) => {
+  const user = await requireUser();
+  const data = spotInput.parse(await readJson(req));
+
+  const count = await prisma.pickupSpot.count({ where: { userId: user.id } });
+  if (count >= MAX_SPOTS) {
+    throw new HttpError(400, "TOO_MANY_SPOTS", `Keep at most ${MAX_SPOTS} pickup spots.`);
+  }
+
+  const spot = await prisma.pickupSpot.create({
+    data: { userId: user.id, label: data.label, lat: data.lat, lng: data.lng },
+  });
+  return NextResponse.json(publicSpot(spot), { status: 201 });
+});

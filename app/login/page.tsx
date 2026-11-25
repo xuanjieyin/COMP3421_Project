@@ -25,9 +25,9 @@ export default function LoginPage() {
       setError(data?.error?.message ?? "Could not sign in.");
       return;
     }
-    // Full reload so the nav bar picks up the new session.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/");
+    // Full reload so the nav bar picks up the new session, then back where the user was.
+    const next = new URLSearchParams(window.location.search).get("next");
+    window.location.assign(next && next.startsWith("/") ? next : "/");
   }
 
   return (

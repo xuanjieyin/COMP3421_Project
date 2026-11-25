@@ -8,8 +8,13 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 ## What the app does
 
 - Sign up with a `@connect.polyu.hk` address. Other addresses are rejected.
-- Browse and filter listings by keyword, category, price range and meeting zone.
-- Post a listing with one photo, a price, a condition and a meeting zone. Listings expire after 30 days.
+- Browsing, searching and reading listings needs no account; only selling, reserving and
+  rating do.
+- Save one or more pickup spots on your profile (click the campus map). Sellers can add,
+  rename or remove spots at any time, and every listing they post uses them.
+- Browse and filter listings by keyword, category and price range.
+- Post a listing with one photo, a price and a condition. Listings expire after 30 days.
+- Edit a listing after posting (everything except its pickup spots, which live on the profile).
 - Reserve a listing by offering a pickup window. The seller accepts or declines.
 - A listing can have one live deal at a time (`PENDING` or `ACCEPTED`).
 - The seller marks the deal completed or either side cancels it.
@@ -115,25 +120,30 @@ The app runs on Vercel, the database on Neon.
 app/
   api/auth/         register, login, logout, current user
   api/listings/     list, create, read, update, withdraw, photo, reserve
+  api/me/spots/     the seller's pickup spots
   api/deals/        accept, decline, complete, cancel, review
   api/reports/      report a listing
   api/mod/          moderator queue and account suspension
   page.tsx          browse and search
   listings/         listing detail, create, edit
-  me/               my listings, my deals
+  me/               my listings, my deals, my pickup spots
   mod/              moderation queue
-  u/[id]/           public profile
-components/         navigation, cards and the client-side forms
+  u/[id]/           public profile, live listings and pickup spots
+components/         navigation, cards, the campus map and the client-side forms
 lib/
   auth.ts           password hashing and the session cookie
+  campus/           place pins extracted from the COMP4431 Campus Navigator
   deals.ts          deal state machine and who may do what
   listings.ts       search filters, shared by the page and the API
   schemas.ts        input validation with zod
-  constants.ts      campus zones, categories, conditions
+  constants.ts      suggested campus spots (with map coordinates), categories, conditions
+  dates.ts          expiry and "listed 2 d ago" helpers
 prisma/
-  schema.prisma     five tables
-  migrations/       including the unique index for one live deal
+  schema.prisma     six tables
+  migrations/       one live deal per listing, seller pickup spots
   seed.ts           demo data
+tools/
+  extract-campus-map.py   rebuilds lib/campus/map-data.json from the Campus Navigator
 ```
 
 ## Known limitations
@@ -141,4 +151,12 @@ prisma/
 - One photo per listing, maximum 2 MB, stored in the database.
 - Expiry is evaluated when a listing is read; there is no scheduled job.
 - There is no in-app chat. A deal carries the pickup window, a note and the two accounts.
+- Pickup spots belong to the seller, not the listing: a spot you add applies to everything you
+  post, and a seller keeps at most eight.
+- The pickup map is a small SVG tile renderer (`components/CampusMapView.tsx`) drawing
+  OpenStreetMap tiles directly, with the place pins copied from the COMP4431 Campus
+  Navigator (`lib/campus/map-data.json`). Tiles need an internet connection in the browser.
+  Clicking the map while managing pickup spots drops a new spot there, named after the
+  nearest campus place.
+- Re-run `python tools/extract-campus-map.py` if the navigator's place data changes.
 - The site contains dummy data only. Do not upload real personal data or payment details.

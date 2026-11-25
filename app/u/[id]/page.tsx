@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ListingCard from "@/components/ListingCard";
+import SellerSpotMap from "@/components/SellerSpotMap";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -12,10 +14,25 @@ export default async function ProfilePage({ params }: PageProps) {
   const user = await prisma.user.findUnique({
     where: { id },
     include: {
+      spots: { orderBy: { createdAt: "asc" } },
       received: {
         orderBy: { createdAt: "desc" },
         take: 20,
         include: { author: { select: { name: true } } },
+      },
+      listings: {
+        where: { status: "AVAILABLE", expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        select: {
+          id: true,
+          title: true,
+          price: true,
+          category: true,
+          condition: true,
+          photoType: true,
+          createdAt: true,
+        },
       },
       _count: { select: { listings: true } },
     },
@@ -34,6 +51,39 @@ export default async function ProfilePage({ params }: PageProps) {
           {user._count.listings} listing{user._count.listings === 1 ? "" : "s"}
         </p>
       </div>
+
+      <section>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Live listings</h2>
+        {user.listings.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-600">No live listings right now.</p>
+        ) : (
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {user.listings.map((listing) => (
+              <ListingCard
+                key={listing.id}
+                id={listing.id}
+                title={listing.title}
+                price={listing.price}
+                category={listing.category}
+                condition={listing.condition}
+                hasPhoto={Boolean(listing.photoType)}
+                postedAt={listing.createdAt}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {user.spots.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Pickup spots</h2>
+          <SellerSpotMap
+            spots={user.spots}
+            label={`Pickup spots offered by ${user.name}`}
+            heightClassName="h-72"
+          />
+        </section>
+      )}
 
       <section>
         <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Reviews</h2>

@@ -14,7 +14,7 @@ export const GET = route(async (_req, ctx: Ctx) => {
   const { id } = await ctx.params;
   const listing = await prisma.listing.findUnique({
     where: { id },
-    include: { seller: true },
+    include: { seller: { include: { spots: true } } },
   });
   if (!listing) throw new HttpError(404, "NOT_FOUND", "That listing does not exist.");
 
@@ -60,7 +60,6 @@ export const PATCH = route(async (req, ctx: Ctx) => {
       ...(data.price !== undefined ? { price: data.price } : {}),
       ...(data.category !== undefined ? { category: data.category } : {}),
       ...(data.condition !== undefined ? { condition: data.condition } : {}),
-      ...(data.zone !== undefined ? { zone: data.zone } : {}),
       ...(photo ? { photo: new Uint8Array(photo.bytes), photoType: photo.type } : {}),
     },
   });

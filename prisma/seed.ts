@@ -1,10 +1,14 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { ZONES } from "../lib/constants";
 
 const prisma = new PrismaClient();
 
 const PASSWORD = process.env.SEED_PASSWORD ?? "password123";
 const DAY = 24 * 60 * 60 * 1000;
+
+/** Every seeded student gets a couple of the suggested campus pickup spots. */
+const SPOT_POOL = ZONES.map((z) => ({ label: z.name, lat: z.lat, lng: z.lng }));
 
 type Seed = {
   email: string;
@@ -25,62 +29,62 @@ const LISTINGS = [
   {
     title: "Calculus: Early Transcendentals, 8th ed.",
     description: "Used for COMP1013. A few pencil notes in chapters 3–5, otherwise clean. Free study guide included.",
-    price: 180, category: "textbook", condition: "good", zone: "library-p",
+    price: 180, category: "textbook", condition: "good",
   },
   {
     title: "M1 MacBook Air 13\", 8/256",
     description: "Bought last year, battery health 92%. Comes with the original charger and a sleeve. Selling because I switched to a desktop.",
-    price: 4200, category: "electronics", condition: "like-new", zone: "core-a",
+    price: 4200, category: "electronics", condition: "like-new",
   },
   {
     title: "Mini fridge for hall room",
     description: "45L, works fine, quiet at night. You need to carry it — it is heavy. Pickup only from Homantin.",
-    price: 350, category: "furniture", condition: "good", zone: "hall-hmt",
+    price: 350, category: "furniture", condition: "good",
   },
   {
     title: "Lab coat, size M",
     description: "Worn for one semester of lab sessions. Washed and ironed. No stains.",
-    price: 60, category: "clothes", condition: "good", zone: "core-z",
+    price: 60, category: "clothes", condition: "good",
   },
   {
     title: "Desk lamp with clamp",
     description: "Warm white LED, clamps onto a desk edge. Perfect for a hall desk.",
-    price: 80, category: "furniture", condition: "like-new", zone: "hall-hmt",
+    price: 80, category: "furniture", condition: "like-new",
   },
   {
     title: "Engineering Mathematics, 7th ed.",
     description: "Stroud. Cover is a bit worn, pages are intact. Good for revision.",
-    price: 120, category: "textbook", condition: "fair", zone: "library-p",
+    price: 120, category: "textbook", condition: "fair",
   },
   {
     title: "Xiaomi power bank 20000mAh",
     description: "Charges a phone about four times. One USB-C port, one USB-A.",
-    price: 90, category: "electronics", condition: "good", zone: "core-a",
+    price: 90, category: "electronics", condition: "good",
   },
   {
     title: "Foldable chair, two of them",
     description: "Metal frame, canvas seat. Used for a semester in a study room. Selling as a pair.",
-    price: 100, category: "furniture", condition: "fair", zone: "va-canteen",
+    price: 100, category: "furniture", condition: "fair",
   },
   {
     title: "Scientific calculator fx-991EX",
     description: "Allowed in exams. Works perfectly, new battery.",
-    price: 110, category: "electronics", condition: "like-new", zone: "core-z",
+    price: 110, category: "electronics", condition: "like-new",
   },
   {
     title: "Hoodie, PolyU red, size L",
     description: "Official PolyU hoodie, worn twice. Too big for me.",
-    price: 150, category: "clothes", condition: "like-new", zone: "hall-hh",
+    price: 150, category: "clothes", condition: "like-new",
   },
   {
     title: "Kettle 1.5L",
     description: "Stainless steel, auto shut-off. Descaling done last month.",
-    price: 70, category: "other", condition: "good", zone: "hall-hmt",
+    price: 70, category: "other", condition: "good",
   },
   {
     title: "Speaking of Chinese culture: reader",
     description: "Required for the Chinese culture course. No writing inside.",
-    price: 40, category: "textbook", condition: "good", zone: "library-p",
+    price: 40, category: "textbook", condition: "good",
   },
 ];
 
@@ -101,6 +105,20 @@ async function main() {
   console.log(`  ${users.length} users (password: ${PASSWORD})`);
 
   const sellers = users.filter((u) => u.role === "STUDENT");
+
+  for (let i = 0; i < sellers.length; i++) {
+    const seller = sellers[i];
+    const spots = await prisma.pickupSpot.count({ where: { userId: seller.id } });
+    if (spots > 0) continue;
+    await prisma.pickupSpot.createMany({
+      data: [SPOT_POOL[i % SPOT_POOL.length], SPOT_POOL[(i + 2) % SPOT_POOL.length]].map((spot) => ({
+        ...spot,
+        userId: seller.id,
+      })),
+    });
+  }
+  console.log(`  ${sellers.length} sellers with pickup spots`);
+
   const existing = await prisma.listing.count();
   if (existing === 0) {
     for (let i = 0; i < LISTINGS.length; i++) {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ListingCard from "@/components/ListingCard";
-import { CATEGORIES, CONDITIONS, ZONES } from "@/lib/constants";
+import { CATEGORIES, CONDITIONS } from "@/lib/constants";
 import { findListings, parseFilters, SORTS } from "@/lib/listings";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,6 @@ export default async function BrowsePage({ searchParams }: PageProps) {
   const keep = {
     q: filters.q,
     category: filters.category,
-    zone: filters.zone,
     min: filters.min,
     max: filters.max,
     sort: filters.sort,
@@ -60,16 +59,6 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             <option value="">All</option>
             {CATEGORIES.map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-medium text-neutral-600">Meet at</span>
-          <select name="zone" defaultValue={filters.zone} className="rounded-md border border-neutral-300 px-3 py-2 text-sm">
-            <option value="">Anywhere</option>
-            {ZONES.map((z) => (
-              <option key={z.id} value={z.id}>{z.name}</option>
             ))}
           </select>
         </label>
@@ -121,8 +110,8 @@ export default async function BrowsePage({ searchParams }: PageProps) {
               price={l.price}
               category={l.category}
               condition={l.condition}
-              zone={l.zone}
               hasPhoto={Boolean(l.photoType)}
+              postedAt={l.createdAt}
             />
           ))}
         </div>
