@@ -15,9 +15,11 @@ const LABELS: Record<Action, string> = {
 export default function DealActions({
   dealId,
   actions,
+  labels,
 }: {
   dealId: string;
   actions: Action[];
+  labels?: Partial<Record<Action, string>>;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export default function DealActions({
                 : "rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50 disabled:opacity-60"
             }
           >
-            {busy === action ? "…" : LABELS[action]}
+            {busy === action ? "…" : (labels?.[action] ?? LABELS[action])}
           </button>
         ))}
       </div>

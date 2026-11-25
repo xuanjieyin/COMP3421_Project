@@ -97,10 +97,13 @@ export const PATCH = route(async (req, ctx: Ctx) => {
       } else {
         const otherPartyId =
           user.id === deal.listing.sellerId ? deal.buyerId : deal.listing.sellerId;
+        const withdrawn = user.id === deal.buyerId && deal.status === "PENDING";
         notifications.push({
           userId: otherPartyId,
           type: "DEAL_CANCELLED",
-          message: `The deal for ${title} was cancelled.`,
+          message: withdrawn
+            ? `The buyer withdrew their offer on ${title}.`
+            : `The deal for ${title} was cancelled.`,
           href: "/me/deals",
         });
       }

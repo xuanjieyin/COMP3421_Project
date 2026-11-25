@@ -135,6 +135,9 @@ model Deal {
   windowStart DateTime
   windowEnd   DateTime
   note        String?
+  // Where the buyer wants to meet. The seller's spots are only suggestions.
+  pickupLat   Float?
+  pickupLng   Float?
   status      DealStatus @default(PENDING)
   createdAt   DateTime   @default(now())
 

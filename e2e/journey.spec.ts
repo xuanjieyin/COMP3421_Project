@@ -50,8 +50,12 @@ test("a student can sell, another can reserve, and a rating unlocks at the end",
   const end = new Date(Date.now() + 26 * 60 * 60 * 1000);
   const iso = (d: Date) => d.toISOString().slice(0, 16);
 
+  await buyer.getByRole("link", { name: "Make an offer" }).click();
+  await buyer
+    .getByRole("region", { name: "Pick a meeting point for your offer" })
+    .click({ position: { x: 120, y: 120 } });
   await buyer.getByLabel("From").fill(iso(start));
-  await buyer.getByLabel("To").fill(iso(end));
+  await buyer.getByRole("textbox", { name: "To" }).fill(iso(end));
   await buyer.getByRole("button", { name: "Send request" }).click();
   await expect(buyer.getByText("Request from")).toBeHidden({ timeout: 5_000 }).catch(() => {});
 

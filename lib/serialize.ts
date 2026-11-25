@@ -58,6 +58,8 @@ export function publicDeal(d: Deal & { review?: Review | null }) {
     windowStart: d.windowStart,
     windowEnd: d.windowEnd,
     note: d.note,
+    pickupLat: d.pickupLat,
+    pickupLng: d.pickupLng,
     status: d.status,
     createdAt: d.createdAt,
     reviewed: Boolean(d.review),

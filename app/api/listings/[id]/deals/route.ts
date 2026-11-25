@@ -65,6 +65,8 @@ export const POST = route(async (req, ctx: Ctx) => {
           windowStart: start,
           windowEnd: end,
           note: input.note?.trim() || null,
+          pickupLat: input.pickupLat,
+          pickupLng: input.pickupLng,
         },
       });
 

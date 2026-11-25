@@ -2,7 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import DealActions from "@/components/DealActions";
 import ReviewForm from "@/components/ReviewForm";
+import SellerSpotMap from "@/components/SellerSpotMap";
 import { getCurrentUser } from "@/lib/auth";
+import { describePickup } from "@/lib/campus/place";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +28,21 @@ export default async function MyDealsPage() {
     orderBy: { createdAt: "desc" },
     take: 50,
     include: {
-      listing: { select: { id: true, title: true, price: true, sellerId: true } },
+      listing: {
+        select: {
+          id: true,
+          title: true,
+          price: true,
+          sellerId: true,
+          photoType: true,
+          seller: {
+            select: {
+              name: true,
+              spots: { select: { id: true, label: true, lat: true, lng: true } },
+            },
+          },
+        },
+      },
       buyer: { select: { id: true, name: true } },
       review: { select: { id: true } },
     },
@@ -46,40 +62,102 @@ export default async function MyDealsPage() {
           {deals.map((deal) => {
             const isSeller = deal.listing.sellerId === user.id;
             const actions =
-              deal.status === "PENDING" && isSeller
-                ? (["accept", "decline"] as const)
-                : deal.status === "ACCEPTED" && isSeller
-                  ? (["complete", "cancel"] as const)
-                  : deal.status === "ACCEPTED" && !isSeller
-                    ? (["cancel"] as const)
-                    : ([] as const);
+              deal.status === "PENDING"
+                ? isSeller
+                  ? (["accept", "decline"] as const)
+                  : (["cancel"] as const)
+                : deal.status === "ACCEPTED"
+                  ? isSeller
+                    ? (["complete", "cancel"] as const)
+                    : (["cancel"] as const)
+                  : ([] as const);
 
             const canReview = deal.status === "COMPLETED" && !deal.review;
+            const spots = deal.listing.seller.spots;
+            const live = deal.status === "PENDING" || deal.status === "ACCEPTED";
 
             return (
               <li key={deal.id} className="rounded-lg border border-neutral-200 p-4">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <Link href={`/listings/${deal.listing.id}`} className="font-medium hover:underline">
-                    {deal.listing.title}
+                <div className="flex gap-4">
+                  <Link
+                    href={`/listings/${deal.listing.id}`}
+                    className="h-20 w-20 shrink-0 overflow-hidden rounded-md border border-neutral-200 bg-neutral-100"
+                    aria-label={`Open ${deal.listing.title}`}
+                  >
+                    {deal.listing.photoType ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={`/api/listings/${deal.listing.id}/photo`}
+                        alt={deal.listing.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-[11px] text-neutral-400">
+                        No photo
+                      </span>
+                    )}
                   </Link>
-                  <span className="text-sm text-neutral-600">HK${deal.listing.price}</span>
-                  <span className={`rounded-full border px-2 py-0.5 text-xs ${PILL[deal.status] ?? PILL.CANCELLED}`}>
-                    {deal.status.toLowerCase()}
-                  </span>
-                  <span className="text-xs text-neutral-500">
-                    {isSeller ? `buyer: ${deal.buyer.name}` : "you are the buyer"}
-                  </span>
-                </div>
 
-                <p className="mt-2 text-xs text-neutral-600">
-                  Pickup {deal.windowStart.toLocaleString()} – {deal.windowEnd.toLocaleTimeString()}
-                </p>
-                {deal.note && <p className="mt-1 text-xs text-neutral-600">“{deal.note}”</p>}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <Link href={`/listings/${deal.listing.id}`} className="font-medium hover:underline">
+                        {deal.listing.title}
+                      </Link>
+                      <span className="text-sm text-neutral-600">HK${deal.listing.price}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs ${PILL[deal.status] ?? PILL.CANCELLED}`}>
+                        {deal.status.toLowerCase()}
+                      </span>
+                      <span className="text-xs text-neutral-500">
+                        {isSeller ? `buyer: ${deal.buyer.name}` : "you are the buyer"}
+                      </span>
+                    </div>
 
-                <div className="mt-3 flex flex-wrap items-start gap-4">
-                  <DealActions dealId={deal.id} actions={[...actions]} />
-                  {canReview && <ReviewForm dealId={deal.id} />}
-                  {deal.review && <span className="text-xs text-neutral-500">You already rated this deal.</span>}
+                    <p className="mt-2 text-xs text-neutral-600">
+                      Pickup {deal.windowStart.toLocaleString()} – {deal.windowEnd.toLocaleTimeString()}
+                    </p>
+                    {deal.pickupLat !== null && deal.pickupLng !== null && (
+                      <p className="mt-1 text-xs text-neutral-600">
+                        Meeting point: {describePickup(deal.pickupLat, deal.pickupLng)}
+                      </p>
+                    )}
+                    {deal.note && <p className="mt-1 text-xs text-neutral-600">“{deal.note}”</p>}
+
+                    {spots.length > 0 ? (
+                      <p className="mt-1 text-xs text-neutral-600">
+                        Pickup {spots.length === 1 ? "spot" : "spots"}:{" "}
+                        {spots.map((spot) => spot.label).join(" · ")}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-xs text-neutral-500">
+                        The seller has not added a pickup spot yet.
+                      </p>
+                    )}
+
+                    {live && spots.length > 0 && (
+                      <details className="mt-2 text-xs text-neutral-600">
+                        <summary className="cursor-pointer">Show pickup spots on the map</summary>
+                        <SellerSpotMap
+                          spots={spots}
+                          points={
+                            deal.pickupLat !== null && deal.pickupLng !== null
+                              ? [{ id: deal.id, lat: deal.pickupLat, lng: deal.pickupLng, label: "Meeting point" }]
+                              : []
+                          }
+                          label={`Pickup spots offered by ${deal.listing.seller.name}`}
+                        />
+                      </details>
+                    )}
+
+                    <div className="mt-3 flex flex-wrap items-start gap-4">
+                      <DealActions
+                        dealId={deal.id}
+                        actions={[...actions]}
+                        labels={!isSeller && deal.status === "PENDING" ? { cancel: "Cancel offer" } : undefined}
+                      />
+                      {canReview && <ReviewForm dealId={deal.id} />}
+                      {deal.review && <span className="text-xs text-neutral-500">You already rated this deal.</span>}
+                    </div>
+                  </div>
                 </div>
               </li>
             );

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { describePickup } from "@/lib/campus/place";
 import { prisma } from "@/lib/db";
 import { route } from "@/lib/http";
 
@@ -21,7 +22,20 @@ export const GET = route(async (req) => {
     orderBy: { createdAt: "desc" },
     take: 50,
     include: {
-      listing: { select: { id: true, title: true, price: true, sellerId: true } },
+      listing: {
+        select: {
+          id: true,
+          title: true,
+          price: true,
+          sellerId: true,
+          seller: {
+            select: {
+              name: true,
+              spots: { select: { id: true, label: true, lat: true, lng: true } },
+            },
+          },
+        },
+      },
       review: { select: { id: true, rating: true } },
       buyer: { select: { id: true, name: true, score: true } },
     },
@@ -34,9 +48,25 @@ export const GET = route(async (req) => {
       windowStart: d.windowStart,
       windowEnd: d.windowEnd,
       note: d.note,
+      pickupLat: d.pickupLat,
+      pickupLng: d.pickupLng,
+      pickupLabel:
+        d.pickupLat !== null && d.pickupLng !== null ? describePickup(d.pickupLat, d.pickupLng) : null,
       reviewed: Boolean(d.review),
       myReviewRating: d.review?.rating ?? null,
-      listing: d.listing,
+      listing: {
+        id: d.listing.id,
+        title: d.listing.title,
+        price: d.listing.price,
+        sellerId: d.listing.sellerId,
+      },
+      seller: { name: d.listing.seller.name },
+      pickupSpots: d.listing.seller.spots.map((s) => ({
+        id: s.id,
+        label: s.label,
+        lat: s.lat,
+        lng: s.lng,
+      })),
       buyer: d.buyer,
       iAmSeller: d.listing.sellerId === user.id,
     })),

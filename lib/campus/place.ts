@@ -28,3 +28,10 @@ export function nearestPlace(lat: number, lng: number, maxMetres = 120) {
   }
   return best && best.metres <= maxMetres ? best : null;
 }
+
+/** Short human label for a meeting point a buyer picked on the map. */
+export function describePickup(lat: number, lng: number): string {
+  const near = nearestPlace(lat, lng, 250);
+  if (near) return `near ${near.place.name}`;
+  return `at ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+}

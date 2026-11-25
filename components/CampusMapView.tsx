@@ -17,6 +17,8 @@ export type MapMarker = {
   label: string;
   href?: string;
   active?: boolean;
+  /** "chosen" marks a point picked by a user, drawn in blue with its label. */
+  variant?: "chosen";
 };
 
 type Props = {
@@ -232,7 +234,9 @@ export default function CampusMapView({
         }}
       >
         <svg width={size.w || 1} height={size.h || 1} className="block">
-          {tiles.length <= MAX_TILES &&
+          {size.w > 0 && size.h > 0 && (
+            <>
+              {tiles.length <= MAX_TILES &&
             tiles.map((tile) => (
               <image
                 key={tile.key}
@@ -256,25 +260,27 @@ export default function CampusMapView({
 
           {(markers ?? []).map((marker) => {
             const point = toScreen(marker.lat, marker.lng);
+            const chosen = marker.variant === "chosen";
+            const labelled = marker.active || chosen;
             const shape = (
               <g>
                 <title>{marker.label}</title>
                 <circle
                   cx={point.x}
                   cy={point.y}
-                  r={marker.active ? 8 : 6}
-                  fill={marker.active ? "#dc2626" : "#262626"}
+                  r={labelled ? 8 : 6}
+                  fill={chosen ? "#1d4ed8" : marker.active ? "#dc2626" : "#262626"}
                   stroke="#fff"
                   strokeWidth={2}
                 />
-                {marker.active && (
+                {labelled && (
                   <text
                     x={point.x}
                     y={point.y - 13}
                     textAnchor="middle"
                     fontSize={11}
                     fontWeight={700}
-                    fill="#7f1d1d"
+                    fill={chosen ? "#1e3a8a" : "#7f1d1d"}
                     stroke="#fff"
                     strokeWidth={3}
                     paintOrder="stroke"
@@ -295,15 +301,15 @@ export default function CampusMapView({
 
           {pickPoint && (
             <g className="pointer-events-none">
-              <circle cx={pickPoint.x} cy={pickPoint.y} r={16} fill="#dc2626" opacity={0.15} />
-              <circle cx={pickPoint.x} cy={pickPoint.y} r={7} fill="#dc2626" stroke="#fff" strokeWidth={2} />
+              <circle cx={pickPoint.x} cy={pickPoint.y} r={16} fill="#1d4ed8" opacity={0.15} />
+              <circle cx={pickPoint.x} cy={pickPoint.y} r={7} fill="#1d4ed8" stroke="#fff" strokeWidth={2} />
               <text
                 x={pickPoint.x}
                 y={pickPoint.y - 14}
                 textAnchor="middle"
                 fontSize={11}
                 fontWeight={700}
-                fill="#7f1d1d"
+                fill="#1e3a8a"
                 stroke="#fff"
                 strokeWidth={3}
                 paintOrder="stroke"
@@ -311,6 +317,8 @@ export default function CampusMapView({
                 {pick?.label ?? "Your meeting point"}
               </text>
             </g>
+          )}
+            </>
           )}
         </svg>
       </div>

@@ -56,6 +56,9 @@ export const dealInput = z.object({
   windowStart: z.string().min(1, "Pick a start time."),
   windowEnd: z.string().min(1, "Pick an end time."),
   note: z.string().trim().max(200).optional(),
+  // Buyers choose their own meeting point; seller spots are only suggestions.
+  pickupLat: z.number().min(CAMPUS_BOUNDS.minLat).max(CAMPUS_BOUNDS.maxLat),
+  pickupLng: z.number().min(CAMPUS_BOUNDS.minLng).max(CAMPUS_BOUNDS.maxLng),
 });
 
 export const dealAction = z.object({

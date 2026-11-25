@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import DealActions from "@/components/DealActions";
-import DealForm from "@/components/DealForm";
 import SellerSpotMap from "@/components/SellerSpotMap";
 import ReportForm from "@/components/ReportForm";
 import { getCurrentUser } from "@/lib/auth";
+import { describePickup } from "@/lib/campus/place";
 import { categoryName, conditionName } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { isExpired, timeAgo } from "@/lib/dates";
@@ -72,6 +72,18 @@ export default async function ListingPage({ params }: PageProps) {
     !hasOpenOffer &&
     listing.status === "AVAILABLE" &&
     !expired;
+
+  // The seller sees where each live buyer wants to meet on the same map.
+  const buyerPoints = isOwner
+    ? [...pendingOffers, ...(acceptedDeal ? [acceptedDeal] : [])]
+        .filter((deal) => deal.pickupLat !== null && deal.pickupLng !== null)
+        .map((deal) => ({
+          id: deal.id,
+          lat: deal.pickupLat as number,
+          lng: deal.pickupLng as number,
+          label: deal.buyer.name,
+        }))
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,11 +152,21 @@ export default async function ListingPage({ params }: PageProps) {
           {/* actions */}
           {!viewer && (
             <p className="text-sm text-neutral-600">
-              <Link href="/login" className="font-medium underline">Sign in</Link> to reserve this item.
+              <Link href={`/login?next=/listings/${listing.id}/offer`} className="font-medium underline">
+                Sign in
+              </Link>{" "}
+              to make an offer on this item.
             </p>
           )}
 
-          {canReserve && <DealForm listingId={listing.id} />}
+          {canReserve && (
+            <Link
+              href={`/listings/${listing.id}/offer`}
+              className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+            >
+              Make an offer
+            </Link>
+          )}
 
           {!isOwner && pendingOffers.length > 0 && !hasOpenOffer && (
             <p className="text-sm text-neutral-600">
@@ -169,10 +191,19 @@ export default async function ListingPage({ params }: PageProps) {
               <p className="mt-1 text-xs text-neutral-600">
                 Pickup {myDeal.windowStart.toLocaleString()} – {myDeal.windowEnd.toLocaleTimeString()}
               </p>
+              {myDeal.pickupLat !== null && myDeal.pickupLng !== null && (
+                <p className="mt-1 text-xs text-neutral-600">
+                  Meeting point: {describePickup(myDeal.pickupLat, myDeal.pickupLng)}
+                </p>
+              )}
               {myDeal.note && <p className="mt-1 text-xs text-neutral-600">“{myDeal.note}”</p>}
-              {myDeal.status === "ACCEPTED" && (
+              {(myDeal.status === "ACCEPTED" || myDeal.status === "PENDING") && (
                 <div className="mt-3">
-                  <DealActions dealId={myDeal.id} actions={["cancel"]} />
+                  <DealActions
+                    dealId={myDeal.id}
+                    actions={["cancel"]}
+                    labels={myDeal.status === "PENDING" ? { cancel: "Cancel offer" } : undefined}
+                  />
                 </div>
               )}
             </div>
@@ -189,7 +220,7 @@ export default async function ListingPage({ params }: PageProps) {
 
               {pendingOffers.length === 0 ? (
                 <p className="mt-2 text-xs text-neutral-600">
-                  No pending offers. Buyers can propose a pickup window from this page.
+                  No pending offers. Buyers can propose a meeting point and pickup window.
                 </p>
               ) : (
                 <ul className="mt-3 flex flex-col gap-3">
@@ -214,6 +245,11 @@ export default async function ListingPage({ params }: PageProps) {
                       <p className="mt-1 text-xs text-neutral-600">
                         Pickup {offer.windowStart.toLocaleString()} – {offer.windowEnd.toLocaleTimeString()}
                       </p>
+                      {offer.pickupLat !== null && offer.pickupLng !== null && (
+                        <p className="mt-1 text-xs text-neutral-600">
+                          Wants to meet {describePickup(offer.pickupLat, offer.pickupLng)}
+                        </p>
+                      )}
                       {offer.note && (
                         <p className="mt-1 text-xs text-neutral-600">“{offer.note}”</p>
                       )}
@@ -253,19 +289,30 @@ export default async function ListingPage({ params }: PageProps) {
         </div>
       </div>
 
-      {spots.length > 0 && (
+      {(spots.length > 0 || buyerPoints.length > 0) && (
         <section className="rounded-lg border border-neutral-200 p-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <div>
-              <p className="text-sm font-medium">Where you will meet</p>
-              <p className="mt-1 text-xs text-neutral-600">
-                {listing.seller.name} hands items over at one of these spots.
+              <p className="text-sm font-medium">
+                {spots.length > 0
+                  ? `${listing.seller.name}'s preferred meeting spots`
+                  : "Pickup map"}
               </p>
+              {spots.length > 0 && (
+                <p className="mt-1 text-xs text-neutral-600">
+                  Suggestions only — buyers can offer to meet anywhere on campus.
+                </p>
+              )}
+              {buyerPoints.length > 0 && (
+                <p className="mt-1 text-xs text-neutral-600">
+                  Blue pins are where buyers have offered to meet.
+                </p>
+              )}
             </div>
-            <p className="text-[11px] text-neutral-500">Drag to pan · Ctrl + scroll to zoom</p>
           </div>
           <SellerSpotMap
             spots={spots}
+            points={buyerPoints}
             label={`Pickup spots offered by ${listing.seller.name}`}
           />
         </section>

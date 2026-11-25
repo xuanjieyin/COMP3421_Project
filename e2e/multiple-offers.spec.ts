@@ -21,11 +21,17 @@ async function register(page: import("@playwright/test").Page, email: string, na
 
 async function sendOffer(page: import("@playwright/test").Page, listingPath: string) {
   await page.goto(listingPath);
+  await page.getByRole("link", { name: "Make an offer" }).click();
+  // The buyer picks any meeting point on the map.
+  await page
+    .getByRole("region", { name: "Pick a meeting point for your offer" })
+    .click({ position: { x: 120, y: 120 } });
+  await expect(page.getByText("Your meeting point:")).toBeVisible();
   const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const end = new Date(Date.now() + 26 * 60 * 60 * 1000);
   const iso = (d: Date) => d.toISOString().slice(0, 16);
   await page.getByLabel("From").fill(iso(start));
-  await page.getByLabel("To").fill(iso(end));
+  await page.getByRole("textbox", { name: "To" }).fill(iso(end));
   await page.getByRole("button", { name: "Send request" }).click();
   await expect(page.getByText("Your offer is pending")).toBeVisible();
 }

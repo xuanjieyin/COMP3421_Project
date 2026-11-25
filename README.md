@@ -15,11 +15,16 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - Browse and filter listings by keyword, category and price range.
 - Post a listing with one photo, a price and a condition. Listings expire after 30 days.
 - Edit a listing after posting (everything except its pickup spots, which live on the profile).
-- Reserve a listing by offering a pickup window. The seller accepts or declines.
+- Reserve a listing by offering a pickup window. The offer form lives on its own page
+  (`/listings/[id]/offer`), where the buyer also clicks the map to pick a meeting point —
+  the seller's spots are only suggestions. The seller accepts or declines, and the buyer
+  can withdraw a pending offer.
 - Several buyers can have a pending offer on the same listing. The seller sees every
-  offer with its pickup window, note and buyer rating, and accepting one declines the rest.
+  offer with its window, chosen meeting point, note and buyer rating, and the blue pins
+  on the listing map show where each buyer wants to meet. Accepting one declines the rest.
 - A listing has at most one accepted deal at a time.
 - The seller marks the deal completed or either side cancels it.
+- My deals shows each deal's pickup window, meeting point and the seller's spots on the map.
 - After a deal is completed, both sides can rate each other once. The average score is shown on the listing and on the profile page.
 - An in-app notification lands when someone offers on your listing, accepts or declines
   your offer, completes or cancels a deal, rates you, or when a moderator acts on your
@@ -132,7 +137,7 @@ app/
   api/mod/          moderator queue and account suspension
   api/notifications/ unread list actions: mark one or all as read
   page.tsx          browse and search
-  listings/         listing detail, create, edit
+  listings/         listing detail, make an offer, create, edit
   me/               my listings, my deals, my pickup spots
   mod/              moderation queue
   notifications/    every notification for the signed-in user
@@ -149,7 +154,7 @@ lib/
   notifications.ts  notification rows written alongside deal, review and moderation events
 prisma/
   schema.prisma     seven tables
-  migrations/       multiple pending offers, seller pickup spots, notifications
+  migrations/       multiple pending offers, seller pickup spots, deal meeting points, notifications
   seed.ts           demo data
 tools/
   extract-campus-map.py   rebuilds lib/campus/map-data.json from the Campus Navigator
@@ -159,13 +164,15 @@ tools/
 
 - One photo per listing, maximum 2 MB, stored in the database.
 - Expiry is evaluated when a listing is read; there is no scheduled job.
-- There is no in-app chat. A deal carries the pickup window, a note and the two accounts.
+- There is no in-app chat. A deal carries the pickup window, the buyer's meeting point,
+  a note and the two accounts.
 - Pickup spots belong to the seller, not the listing: a spot you add applies to everything you
   post, and a seller keeps at most eight.
 - The pickup map is a small SVG tile renderer (`components/CampusMapView.tsx`) drawing
   OpenStreetMap tiles directly, with the place pins copied from the COMP4431 Campus
   Navigator (`lib/campus/map-data.json`). Tiles need an internet connection in the browser.
   Clicking the map while managing pickup spots drops a new spot there, named after the
-  nearest campus place.
+  nearest campus place. On a listing the seller's spots are the red pins; while offering,
+  the buyer can click anywhere and their choice is stored on the deal.
 - Re-run `python tools/extract-campus-map.py` if the navigator's place data changes.
 - The site contains dummy data only. Do not upload real personal data or payment details.

@@ -2,14 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import CampusMapView, { type Picked } from "@/components/CampusMapView";
+import { describePickup } from "@/lib/campus/place";
 
-export default function DealForm({ listingId }: { listingId: string }) {
+type Spot = { id: string; label: string; lat: number; lng: number };
+
+export default function DealForm({ listingId, spots = [] }: { listingId: string; spots?: Spot[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [pick, setPick] = useState<Picked | null>(null);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!pick) {
+      setError("Click the map to choose where you want to meet.");
+      return;
+    }
     const form = event.currentTarget;
     const fd = new FormData(form);
     setPending(true);
@@ -22,6 +31,8 @@ export default function DealForm({ listingId }: { listingId: string }) {
         windowStart: fd.get("windowStart"),
         windowEnd: fd.get("windowEnd"),
         note: fd.get("note") || undefined,
+        pickupLat: pick.lat,
+        pickupLng: pick.lng,
       }),
     });
     const data = await res.json().catch(() => null);
@@ -32,8 +43,19 @@ export default function DealForm({ listingId }: { listingId: string }) {
       return;
     }
     form.reset();
+    router.push(`/listings/${listingId}`);
     router.refresh();
   }
+
+  // The seller's spots are suggestions only: they are numbered red pins, and the
+  // buyer is free to click anywhere else on the map.
+  const markers = spots.map((spot, index) => ({
+    id: spot.id,
+    lat: spot.lat,
+    lng: spot.lng,
+    label: String(index + 1),
+    active: true,
+  }));
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4">
@@ -48,6 +70,30 @@ export default function DealForm({ listingId }: { listingId: string }) {
           <span className="text-xs font-medium text-neutral-600">To</span>
           <input name="windowEnd" type="datetime-local" required className="rounded-md border border-neutral-300 px-3 py-2 text-sm" />
         </label>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-neutral-600">Where you want to meet</span>
+        <CampusMapView
+          markers={markers}
+          pick={pick ? { lat: pick.lat, lng: pick.lng } : null}
+          onPick={(point) => {
+            setPick(point);
+            setError(null);
+          }}
+          heightClassName="h-72"
+          label="Pick a meeting point for your offer"
+          hint="Click anywhere on the map to choose your meeting point"
+        />
+        <p className="text-xs text-neutral-600" aria-live="polite">
+          {pick ? `Your meeting point: ${describePickup(pick.lat, pick.lng)}` : "No meeting point chosen yet."}
+        </p>
+        {spots.length > 0 && (
+          <p className="text-xs text-neutral-500">
+            Red pins are {spots.length === 1 ? "the seller's preferred spot" : "the seller's preferred spots"}:{" "}
+            {spots.map((spot, index) => `${index + 1}. ${spot.label}`).join(" · ")}
+          </p>
+        )}
       </div>
 
       <label className="flex flex-col gap-1">

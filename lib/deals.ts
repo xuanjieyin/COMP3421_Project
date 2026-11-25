@@ -9,15 +9,18 @@ export type DealAction = "accept" | "decline" | "complete" | "cancel";
  *   PENDING --accept--> ACCEPTED --complete--> COMPLETED
  *      |                    |
  *      +--decline--> DECLINED
+ *      |                    |
+ *      +--cancel--> CANCELLED  (the buyer withdraws the offer)
+ *                           |
  *                           +--cancel--> CANCELLED
  *
  * Accepting one offer also declines every other pending offer on the listing.
  */
-const TRANSITIONS: Record<DealAction, { from: DealStatus; to: DealStatus }> = {
-  accept: { from: "PENDING", to: "ACCEPTED" },
-  decline: { from: "PENDING", to: "DECLINED" },
-  complete: { from: "ACCEPTED", to: "COMPLETED" },
-  cancel: { from: "ACCEPTED", to: "CANCELLED" },
+const TRANSITIONS: Record<DealAction, { from: DealStatus[]; to: DealStatus }> = {
+  accept: { from: ["PENDING"], to: "ACCEPTED" },
+  decline: { from: ["PENDING"], to: "DECLINED" },
+  complete: { from: ["ACCEPTED"], to: "COMPLETED" },
+  cancel: { from: ["PENDING", "ACCEPTED"], to: "CANCELLED" },
 };
 
 /** Who is allowed to press which button. */
@@ -31,7 +34,7 @@ const ACTOR_RULES: Record<DealAction, (actorId: string, sellerId: string, buyerI
 export function nextStatus(action: DealAction, current: DealStatus): DealStatus {
   const rule = TRANSITIONS[action];
   if (!rule) throw new HttpError(400, "BAD_ACTION", "Unknown action.");
-  if (current !== rule.from) {
+  if (!rule.from.includes(current)) {
     throw new HttpError(
       409,
       "BAD_STATE",
