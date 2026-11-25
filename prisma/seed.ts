@@ -163,6 +163,15 @@ async function main() {
           comment: "Item was exactly as described, on time, easy to deal with.",
         },
       });
+      await prisma.notification.create({
+        data: {
+          userId: sellers[0].id,
+          type: "REVIEW_RECEIVED",
+          message: `${sellers[1].name} rated you 5/5 for “${listing.title}”.`,
+          href: `/u/${sellers[0].id}`,
+          createdAt: new Date(Date.now() - 2 * DAY),
+        },
+      });
       await prisma.user.update({
         where: { id: sellers[0].id },
         data: { score: 5, scoreCount: 1 },

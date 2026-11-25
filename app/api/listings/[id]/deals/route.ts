@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { daysFromNow, isExpired, minutesAgo } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
+import { notify, quote } from "@/lib/notifications";
 import { dealInput } from "@/lib/schemas";
 import { publicDeal } from "@/lib/serialize";
 
@@ -56,14 +57,27 @@ export const POST = route(async (req, ctx: Ctx) => {
   }
 
   try {
-    const deal = await prisma.deal.create({
-      data: {
-        listingId: id,
-        buyerId: user.id,
-        windowStart: start,
-        windowEnd: end,
-        note: input.note?.trim() || null,
-      },
+    const deal = await prisma.$transaction(async (tx) => {
+      const created = await tx.deal.create({
+        data: {
+          listingId: id,
+          buyerId: user.id,
+          windowStart: start,
+          windowEnd: end,
+          note: input.note?.trim() || null,
+        },
+      });
+
+      await notify(tx, [
+        {
+          userId: listing.sellerId,
+          type: "OFFER_RECEIVED",
+          message: `${user.name} wants to buy ${quote(listing.title)}. Review the pickup window they proposed.`,
+          href: `/listings/${listing.id}`,
+        },
+      ]);
+
+      return created;
     });
     return NextResponse.json(publicDeal(deal), { status: 201 });
   } catch (err) {

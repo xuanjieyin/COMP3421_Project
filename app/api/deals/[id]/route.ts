@@ -5,6 +5,7 @@ import { assertCanAct, listingStatusFor, nextStatus } from "@/lib/deals";
 import { prisma } from "@/lib/db";
 import { isExpired } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
+import { type NewNotification, notify, quote } from "@/lib/notifications";
 import { dealAction } from "@/lib/schemas";
 import { publicDeal } from "@/lib/serialize";
 
@@ -33,12 +34,29 @@ export const PATCH = route(async (req, ctx: Ctx) => {
 
   try {
     const updated = await prisma.$transaction(async (tx) => {
+      const title = quote(deal.listing.title);
+      const notifications: NewNotification[] = [];
+
       // Accepting one offer closes the rest, like choosing a winner on Carousell.
       if (action === "accept") {
+        const losingOffers = await tx.deal.findMany({
+          where: { listingId: deal.listingId, id: { not: id }, status: "PENDING" },
+          select: { buyerId: true },
+        });
+
         await tx.deal.updateMany({
           where: { listingId: deal.listingId, id: { not: id }, status: "PENDING" },
           data: { status: "DECLINED" },
         });
+
+        notifications.push(
+          ...losingOffers.map((offer) => ({
+            userId: offer.buyerId,
+            type: "OFFER_DECLINED" as const,
+            message: `Your offer on ${title} was declined because the seller accepted another buyer.`,
+            href: `/listings/${deal.listingId}`,
+          })),
+        );
       }
 
       const next = await tx.deal.update({ where: { id }, data: { status: to } });
@@ -54,6 +72,40 @@ export const PATCH = route(async (req, ctx: Ctx) => {
           },
         });
       }
+
+      if (action === "accept") {
+        notifications.push({
+          userId: deal.buyerId,
+          type: "OFFER_ACCEPTED",
+          message: `Your offer on ${title} was accepted. Arrange the pickup with the seller.`,
+          href: "/me/deals",
+        });
+      } else if (action === "decline") {
+        notifications.push({
+          userId: deal.buyerId,
+          type: "OFFER_DECLINED",
+          message: `Your offer on ${title} was declined.`,
+          href: `/listings/${deal.listingId}`,
+        });
+      } else if (action === "complete") {
+        notifications.push({
+          userId: deal.buyerId,
+          type: "DEAL_COMPLETED",
+          message: `The deal for ${title} is complete. Rate the seller.`,
+          href: "/me/deals",
+        });
+      } else {
+        const otherPartyId =
+          user.id === deal.listing.sellerId ? deal.buyerId : deal.listing.sellerId;
+        notifications.push({
+          userId: otherPartyId,
+          type: "DEAL_CANCELLED",
+          message: `The deal for ${title} was cancelled.`,
+          href: "/me/deals",
+        });
+      }
+
+      await notify(tx, notifications);
 
       return next;
     });

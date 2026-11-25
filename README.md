@@ -21,6 +21,10 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - A listing has at most one accepted deal at a time.
 - The seller marks the deal completed or either side cancels it.
 - After a deal is completed, both sides can rate each other once. The average score is shown on the listing and on the profile page.
+- An in-app notification lands when someone offers on your listing, accepts or declines
+  your offer, completes or cancels a deal, rates you, or when a moderator acts on your
+  account or listing. Moderators are notified of new reports. The bell in the header
+  shows the unread count; `/notifications` lists everything and can mark it all read.
 - A student moderator can read reports, remove a listing and suspend an account.
 
 ## Requirements
@@ -126,10 +130,12 @@ app/
   api/deals/        accept, decline, complete, cancel, review
   api/reports/      report a listing
   api/mod/          moderator queue and account suspension
+  api/notifications/ unread list actions: mark one or all as read
   page.tsx          browse and search
   listings/         listing detail, create, edit
   me/               my listings, my deals, my pickup spots
   mod/              moderation queue
+  notifications/    every notification for the signed-in user
   u/[id]/           public profile, live listings and pickup spots
 components/         navigation, cards, the campus map and the client-side forms
 lib/
@@ -140,9 +146,10 @@ lib/
   schemas.ts        input validation with zod
   constants.ts      suggested campus spots (with map coordinates), categories, conditions
   dates.ts          expiry and "listed 2 d ago" helpers
+  notifications.ts  notification rows written alongside deal, review and moderation events
 prisma/
-  schema.prisma     six tables
-  migrations/       multiple pending offers, seller pickup spots
+  schema.prisma     seven tables
+  migrations/       multiple pending offers, seller pickup spots, notifications
   seed.ts           demo data
 tools/
   extract-campus-map.py   rebuilds lib/campus/map-data.json from the Campus Navigator

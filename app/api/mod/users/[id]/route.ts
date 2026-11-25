@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireModerator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
+import { notify } from "@/lib/notifications";
 import { userActionInput } from "@/lib/schemas";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -18,9 +19,25 @@ export const PATCH = route(async (req, ctx: Ctx) => {
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) throw new HttpError(404, "NOT_FOUND", "That user does not exist.");
 
-  const updated = await prisma.user.update({
-    where: { id },
-    data: { suspendedAt: action === "suspend" ? new Date() : null },
+  const updated = await prisma.$transaction(async (tx) => {
+    const next = await tx.user.update({
+      where: { id },
+      data: { suspendedAt: action === "suspend" ? new Date() : null },
+    });
+
+    await notify(tx, [
+      {
+        userId: id,
+        type: action === "suspend" ? "ACCOUNT_SUSPENDED" : "ACCOUNT_REINSTATED",
+        message:
+          action === "suspend"
+            ? "A moderator suspended your account. You cannot make offers or post listings while it is suspended."
+            : "A moderator restored your account.",
+        href: action === "suspend" ? null : `/u/${id}`,
+      },
+    ]);
+
+    return next;
   });
 
   return NextResponse.json({ id: updated.id, suspended: Boolean(updated.suspendedAt) });

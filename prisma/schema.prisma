@@ -41,6 +41,21 @@ enum ReportStatus {
   DISMISSED
 }
 
+/// What the notification is about. The message itself is rendered when the
+/// notification is created, so old rows keep the wording of that moment.
+enum NotificationType {
+  OFFER_RECEIVED
+  OFFER_ACCEPTED
+  OFFER_DECLINED
+  DEAL_COMPLETED
+  DEAL_CANCELLED
+  REVIEW_RECEIVED
+  REPORT_RECEIVED
+  LISTING_REMOVED
+  ACCOUNT_SUSPENDED
+  ACCOUNT_REINSTATED
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -52,12 +67,29 @@ model User {
   suspendedAt  DateTime?
   createdAt    DateTime  @default(now())
 
-  listings Listing[]
-  spots    PickupSpot[]
-  deals    Deal[]       @relation("Buyer")
-  written  Review[]     @relation("Author")
-  received Review[]     @relation("Target")
-  reports  Report[]     @relation("Reporter")
+  listings      Listing[]
+  spots         PickupSpot[]
+  deals         Deal[]         @relation("Buyer")
+  written       Review[]       @relation("Author")
+  received      Review[]       @relation("Target")
+  reports       Report[]       @relation("Reporter")
+  notifications Notification[]
+}
+
+/// One row per event a user should hear about. `readAt` drives the unread badge.
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  message   String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
 }
 
 /// Where a seller is happy to hand items over. Every listing they own uses these spots.

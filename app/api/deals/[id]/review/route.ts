@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
+import { notify, quote, shorten } from "@/lib/notifications";
 import { reviewInput } from "@/lib/schemas";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -51,6 +52,16 @@ export const POST = route(async (req, ctx: Ctx) => {
       where: { id: targetId },
       data: { score: agg._avg.rating ?? 0, scoreCount: agg._count._all },
     });
+
+    const comment = created.comment ? `: ${quote(shorten(created.comment, 60))}` : "";
+    await notify(tx, [
+      {
+        userId: targetId,
+        type: "REVIEW_RECEIVED",
+        message: `${user.name} rated you ${input.rating}/5 for ${quote(deal.listing.title)}${comment}.`,
+        href: `/u/${targetId}`,
+      },
+    ]);
 
     return created;
   });
