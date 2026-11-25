@@ -34,7 +34,16 @@ export default async function ListingPage({ params }: PageProps) {
 
   const listing = await prisma.listing.findUnique({
     where: { id },
-    include: { seller: { include: { spots: true } } },
+    include: {
+      seller: { include: { spots: true } },
+      deals: {
+        where: { status: { in: [...LIVE] } },
+        include: {
+          buyer: { select: { id: true, name: true, score: true, scoreCount: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
   });
   if (!listing) notFound();
 
@@ -44,15 +53,23 @@ export default async function ListingPage({ params }: PageProps) {
   const isOwner = viewer?.id === listing.sellerId;
   const expired = isExpired(listing.expiresAt);
 
-  const activeDeal = await prisma.deal.findFirst({
-    where: { listingId: id, status: { in: [...LIVE] } },
-    include: { buyer: { select: { id: true, name: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const pendingOffers = listing.deals.filter((deal) => deal.status === "PENDING");
+  const acceptedDeal = listing.deals.find((deal) => deal.status === "ACCEPTED");
+
+  // A buyer sees their own latest offer, including one that was declined.
+  const myDeal =
+    viewer && !isOwner
+      ? await prisma.deal.findFirst({
+          where: { listingId: id, buyerId: viewer.id },
+          orderBy: { createdAt: "desc" },
+        })
+      : null;
+  const hasOpenOffer = myDeal?.status === "PENDING" || myDeal?.status === "ACCEPTED";
 
   const canReserve =
     Boolean(viewer) &&
     !isOwner &&
+    !hasOpenOffer &&
     listing.status === "AVAILABLE" &&
     !expired;
 
@@ -129,16 +146,101 @@ export default async function ListingPage({ params }: PageProps) {
 
           {canReserve && <DealForm listingId={listing.id} />}
 
-          {isOwner && activeDeal && (
+          {!isOwner && pendingOffers.length > 0 && !hasOpenOffer && (
+            <p className="text-sm text-neutral-600">
+              {pendingOffers.length} offer{pendingOffers.length === 1 ? "" : "s"} pending
+              {viewer ? " — yours could be next." : " — sign in to make an offer."}
+            </p>
+          )}
+
+          {!isOwner && myDeal && (
             <div className="rounded-lg border border-neutral-200 p-4">
-              <p className="text-sm font-medium">Request from {activeDeal.buyer.name}</p>
-              <p className="mt-1 text-xs text-neutral-600">
-                {activeDeal.windowStart.toLocaleString()} – {activeDeal.windowEnd.toLocaleTimeString()}
+              <p className="text-sm font-medium">
+                {myDeal.status === "PENDING"
+                  ? "Your offer is pending"
+                  : myDeal.status === "ACCEPTED"
+                    ? "Your offer was accepted"
+                    : myDeal.status === "DECLINED"
+                      ? "Your offer was declined"
+                      : myDeal.status === "CANCELLED"
+                        ? "Your offer was cancelled"
+                        : "Deal completed"}
               </p>
-              {activeDeal.note && <p className="mt-1 text-xs text-neutral-600">“{activeDeal.note}”</p>}
-              <div className="mt-3">
-                <DealActions dealId={activeDeal.id} actions={["accept", "decline"]} />
+              <p className="mt-1 text-xs text-neutral-600">
+                Pickup {myDeal.windowStart.toLocaleString()} – {myDeal.windowEnd.toLocaleTimeString()}
+              </p>
+              {myDeal.note && <p className="mt-1 text-xs text-neutral-600">“{myDeal.note}”</p>}
+              {myDeal.status === "ACCEPTED" && (
+                <div className="mt-3">
+                  <DealActions dealId={myDeal.id} actions={["cancel"]} />
+                </div>
+              )}
+            </div>
+          )}
+
+          {isOwner && (
+            <div className="rounded-lg border border-neutral-200 p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-medium">Offers</p>
+                <span className="text-xs text-neutral-500">
+                  {pendingOffers.length} pending
+                </span>
               </div>
+
+              {pendingOffers.length === 0 ? (
+                <p className="mt-2 text-xs text-neutral-600">
+                  No pending offers. Buyers can propose a pickup window from this page.
+                </p>
+              ) : (
+                <ul className="mt-3 flex flex-col gap-3">
+                  {pendingOffers.map((offer) => (
+                    <li key={offer.id} className="rounded-md border border-neutral-200 p-3">
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                        <Link
+                          href={`/u/${offer.buyer.id}`}
+                          className="text-sm font-medium hover:underline"
+                        >
+                          {offer.buyer.name}
+                        </Link>
+                        <span className="text-xs text-neutral-500">
+                          {offer.buyer.scoreCount > 0
+                            ? `${offer.buyer.score.toFixed(1)} ★ from ${offer.buyer.scoreCount} rating${offer.buyer.scoreCount === 1 ? "" : "s"}`
+                            : "No ratings yet"}
+                        </span>
+                        <span className="text-xs text-neutral-400">
+                          offered {timeAgo(offer.createdAt)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-neutral-600">
+                        Pickup {offer.windowStart.toLocaleString()} – {offer.windowEnd.toLocaleTimeString()}
+                      </p>
+                      {offer.note && (
+                        <p className="mt-1 text-xs text-neutral-600">“{offer.note}”</p>
+                      )}
+                      <div className="mt-2">
+                        <DealActions dealId={offer.id} actions={["accept", "decline"]} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {acceptedDeal && (
+                <div className="mt-3 rounded-md border border-blue-200 bg-blue-50 p-3">
+                  <p className="text-sm font-medium text-blue-900">
+                    Accepted — {acceptedDeal.buyer.name}
+                  </p>
+                  <p className="mt-1 text-xs text-blue-900/80">
+                    Pickup {acceptedDeal.windowStart.toLocaleString()} – {acceptedDeal.windowEnd.toLocaleTimeString()}
+                  </p>
+                  {acceptedDeal.note && (
+                    <p className="mt-1 text-xs text-blue-900/80">“{acceptedDeal.note}”</p>
+                  )}
+                  <div className="mt-2">
+                    <DealActions dealId={acceptedDeal.id} actions={["complete", "cancel"]} />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

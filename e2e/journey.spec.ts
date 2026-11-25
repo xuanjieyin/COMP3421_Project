@@ -15,7 +15,7 @@ async function register(page: import("@playwright/test").Page, email: string, na
   await page.getByLabel("PolyU email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "Sign out" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 }
 
 test("a student can sell, another can reserve, and a rating unlocks at the end", async ({ browser }) => {
@@ -26,7 +26,7 @@ test("a student can sell, another can reserve, and a rating unlocks at the end",
 
   // 1. seller registers and publishes
   await register(seller, sellerEmail, "Test Seller");
-  await seller.getByRole("link", { name: "Sell" }).click();
+  await seller.getByRole("link", { name: "Sell", exact: true }).click();
   await seller.getByLabel("Title").fill(title);
   await seller.getByLabel("Description").fill("Barely used, works fine, pickup on campus.");
   await seller.getByLabel("Price (HK$)").fill("88");

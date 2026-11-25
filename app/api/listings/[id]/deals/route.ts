@@ -41,12 +41,18 @@ export const POST = route(async (req, ctx: Ctx) => {
     throw new HttpError(400, "BAD_WINDOW", "Pick a window within two weeks.");
   }
 
-  // The unique index also enforces this; checking first gives a clear error.
-  const live = await prisma.deal.count({
-    where: { listingId: id, status: { in: [...LIVE] } },
+  // Several buyers may offer on the same listing, but each buyer keeps at most
+  // one open offer at a time. The unique index also enforces this.
+  const open = await prisma.deal.findFirst({
+    where: { listingId: id, buyerId: user.id, status: "PENDING" },
+    select: { id: true },
   });
-  if (live > 0) {
-    throw new HttpError(409, "ALREADY_RESERVED", "Someone already has a live deal on this listing.");
+  if (open) {
+    throw new HttpError(
+      409,
+      "ALREADY_OFFERED",
+      "You already have a pending offer on this listing.",
+    );
   }
 
   try {
@@ -61,9 +67,13 @@ export const POST = route(async (req, ctx: Ctx) => {
     });
     return NextResponse.json(publicDeal(deal), { status: 201 });
   } catch (err) {
-    // unique index deal_one_live_per_listing
+    // unique index deal_one_pending_per_buyer
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      throw new HttpError(409, "ALREADY_RESERVED", "Someone already has a live deal on this listing.");
+      throw new HttpError(
+        409,
+        "ALREADY_OFFERED",
+        "You already have a pending offer on this listing.",
+      );
     }
     throw err;
   }
@@ -82,6 +92,11 @@ export const GET = route(async (_req, ctx: Ctx) => {
   const deals = await prisma.deal.findMany({
     where: { listingId: id, status: { in: [...LIVE] } },
     orderBy: { createdAt: "desc" },
+    include: {
+      buyer: { select: { id: true, name: true, score: true, scoreCount: true } },
+    },
   });
-  return NextResponse.json({ deals: deals.map(publicDeal) });
+  return NextResponse.json({
+    deals: deals.map((deal) => ({ ...publicDeal(deal), buyer: deal.buyer })),
+  });
 });

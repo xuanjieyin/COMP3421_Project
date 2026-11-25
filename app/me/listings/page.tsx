@@ -60,13 +60,21 @@ export default async function MyListingsPage() {
                 </Link>
               </div>
 
-              {listing.deals.length > 0 ? (
+              {listing.deals.some((d) => d.status === "PENDING") ? (
                 <div className="mt-3 rounded-md bg-neutral-50 p-3">
                   <p className="text-xs font-medium text-neutral-700">
-                    {listing.deals.length} live request{listing.deals.length === 1 ? "" : "s"} — open the listing to accept or decline.
+                    {listing.deals.filter((d) => d.status === "PENDING").length} pending offer
+                    {listing.deals.filter((d) => d.status === "PENDING").length === 1 ? "" : "s"} — open the listing to accept one or decline the rest.
                   </p>
                   <p className="mt-1 text-xs text-neutral-600">
-                    from {listing.deals.map((d) => d.buyer.name).join(", ")}
+                    from {listing.deals.filter((d) => d.status === "PENDING").map((d) => d.buyer.name).join(", ")}
+                  </p>
+                </div>
+              ) : listing.deals.some((d) => d.status === "ACCEPTED") ? (
+                <div className="mt-3 rounded-md bg-blue-50 p-3">
+                  <p className="text-xs font-medium text-blue-900">
+                    Accepted — {listing.deals.find((d) => d.status === "ACCEPTED")?.buyer.name}.
+                    Mark it completed after the handover.
                   </p>
                 </div>
               ) : (

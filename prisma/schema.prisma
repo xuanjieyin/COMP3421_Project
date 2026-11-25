@@ -1,7 +1,8 @@
 // Campus Swap database schema.
 // Photos are stored in the database because Vercel has no writable disk.
-// The "one live deal per listing" rule is a partial unique index, added in
-// prisma/migrations/*_one_live_deal/migration.sql
+// A listing can receive several pending offers, but only one accepted deal.
+// These rules are partial unique indexes, added in
+// prisma/migrations/*_multiple_pending_offers/migration.sql
 
 generator client {
   provider = "prisma-client-js"

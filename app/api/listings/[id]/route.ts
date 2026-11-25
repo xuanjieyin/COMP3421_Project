@@ -21,15 +21,27 @@ export const GET = route(async (_req, ctx: Ctx) => {
   const viewer = await getCurrentUser();
   const canSeeDeals = viewer?.id === listing.sellerId;
 
-  const activeDeal = await prisma.deal.findFirst({
-    where: { listingId: id, status: { in: [...LIVE] } },
-    select: { id: true, status: true, windowStart: true, windowEnd: true, buyerId: true },
+  // An accepted deal wins over pending ones; otherwise show the latest offer.
+  const activeDeal =
+    (await prisma.deal.findFirst({
+      where: { listingId: id, status: "ACCEPTED" },
+      select: { id: true, status: true, windowStart: true, windowEnd: true, buyerId: true },
+    })) ??
+    (await prisma.deal.findFirst({
+      where: { listingId: id, status: "PENDING" },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, status: true, windowStart: true, windowEnd: true, buyerId: true },
+    }));
+
+  const pendingOfferCount = await prisma.deal.count({
+    where: { listingId: id, status: "PENDING" },
   });
 
   return NextResponse.json({
     ...publicListing(listing),
     expired: isExpired(listing.expiresAt),
     activeDeal: canSeeDeals ? activeDeal : null,
+    pendingOfferCount: canSeeDeals ? pendingOfferCount : undefined,
   });
 });
 

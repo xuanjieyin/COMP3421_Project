@@ -16,7 +16,9 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - Post a listing with one photo, a price and a condition. Listings expire after 30 days.
 - Edit a listing after posting (everything except its pickup spots, which live on the profile).
 - Reserve a listing by offering a pickup window. The seller accepts or declines.
-- A listing can have one live deal at a time (`PENDING` or `ACCEPTED`).
+- Several buyers can have a pending offer on the same listing. The seller sees every
+  offer with its pickup window, note and buyer rating, and accepting one declines the rest.
+- A listing has at most one accepted deal at a time.
 - The seller marks the deal completed or either side cancels it.
 - After a deal is completed, both sides can rate each other once. The average score is shown on the listing and on the profile page.
 - A student moderator can read reports, remove a listing and suspend an account.
@@ -140,7 +142,7 @@ lib/
   dates.ts          expiry and "listed 2 d ago" helpers
 prisma/
   schema.prisma     six tables
-  migrations/       one live deal per listing, seller pickup spots
+  migrations/       multiple pending offers, seller pickup spots
   seed.ts           demo data
 tools/
   extract-campus-map.py   rebuilds lib/campus/map-data.json from the Campus Navigator

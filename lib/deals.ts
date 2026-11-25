@@ -10,6 +10,8 @@ export type DealAction = "accept" | "decline" | "complete" | "cancel";
  *      |                    |
  *      +--decline--> DECLINED
  *                           +--cancel--> CANCELLED
+ *
+ * Accepting one offer also declines every other pending offer on the listing.
  */
 const TRANSITIONS: Record<DealAction, { from: DealStatus; to: DealStatus }> = {
   accept: { from: "PENDING", to: "ACCEPTED" },
@@ -39,10 +41,17 @@ export function nextStatus(action: DealAction, current: DealStatus): DealStatus 
   return rule.to;
 }
 
-export function listingStatusFor(action: DealAction): "RESERVED" | "SOLD" | "AVAILABLE" {
+/**
+ * How the listing itself changes. A decline only closes that one offer, so the
+ * listing is left untouched and its other offers stay open.
+ */
+export function listingStatusFor(
+  action: DealAction,
+): "RESERVED" | "SOLD" | "AVAILABLE" | null {
   if (action === "accept") return "RESERVED";
   if (action === "complete") return "SOLD";
-  return "AVAILABLE";
+  if (action === "cancel") return "AVAILABLE";
+  return null;
 }
 
 export function assertCanAct(

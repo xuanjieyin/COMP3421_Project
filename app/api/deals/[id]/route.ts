@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { assertCanAct, listingStatusFor, nextStatus } from "@/lib/deals";
@@ -23,19 +24,50 @@ export const PATCH = route(async (req, ctx: Ctx) => {
   assertCanAct(deal, action, user, deal.listing.sellerId);
   const to = nextStatus(action, deal.status);
 
-  const nextListingStatus = listingStatusFor(action);
   const expired = isExpired(deal.listing.expiresAt);
+  if (action === "accept" && (deal.listing.status !== "AVAILABLE" || expired)) {
+    throw new HttpError(409, "NOT_AVAILABLE", "This listing is no longer available.");
+  }
 
-  const [updated] = await prisma.$transaction([
-    prisma.deal.update({ where: { id }, data: { status: to } }),
-    prisma.listing.update({
-      where: { id: deal.listingId },
-      data: {
-        status:
-          nextListingStatus === "AVAILABLE" && expired ? "EXPIRED" : nextListingStatus,
-      },
-    }),
-  ]);
+  const nextListingStatus = listingStatusFor(action);
 
-  return NextResponse.json(publicDeal(updated));
+  try {
+    const updated = await prisma.$transaction(async (tx) => {
+      // Accepting one offer closes the rest, like choosing a winner on Carousell.
+      if (action === "accept") {
+        await tx.deal.updateMany({
+          where: { listingId: deal.listingId, id: { not: id }, status: "PENDING" },
+          data: { status: "DECLINED" },
+        });
+      }
+
+      const next = await tx.deal.update({ where: { id }, data: { status: to } });
+
+      if (nextListingStatus) {
+        await tx.listing.update({
+          where: { id: deal.listingId },
+          data: {
+            status:
+              nextListingStatus === "AVAILABLE" && expired
+                ? "EXPIRED"
+                : nextListingStatus,
+          },
+        });
+      }
+
+      return next;
+    });
+
+    return NextResponse.json(publicDeal(updated));
+  } catch (err) {
+    // unique index deal_one_accepted_per_listing
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new HttpError(
+        409,
+        "ALREADY_ACCEPTED",
+        "Another offer was just accepted for this listing.",
+      );
+    }
+    throw err;
+  }
 });
