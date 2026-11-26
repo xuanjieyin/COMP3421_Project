@@ -98,7 +98,7 @@ export default function DealForm({ listingId, spots = [] }: { listingId: string;
 
       <label className="flex flex-col gap-1">
         <span className="text-xs font-medium text-neutral-600">Note (optional)</span>
-        <input name="note" maxLength={200} placeholder="I can meet at the library entrance." className="rounded-md border border-neutral-300 px-3 py-2 text-sm" />
+        <input name="note" maxLength={200} placeholder="Does this come with ____?" className="rounded-md border border-neutral-300 px-3 py-2 text-sm" />
       </label>
 
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
