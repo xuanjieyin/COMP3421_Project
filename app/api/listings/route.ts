@@ -20,8 +20,8 @@ export const POST = route(async (req) => {
   const user = await requireUser();
   const data = listingInput.parse(await readJson(req));
 
-  const photo = data.photo ? decodePhoto(data.photo) : null;
-  const thumb = photo ? await makeThumb(photo.bytes) : null;
+  const photo = decodePhoto(data.photo);
+  const thumb = await makeThumb(photo.bytes);
 
   const listing = await prisma.listing.create({
     data: {
@@ -31,10 +31,10 @@ export const POST = route(async (req) => {
       price: data.price,
       category: data.category,
       condition: data.condition,
-      photo: photo ? new Uint8Array(photo.bytes) : null,
-      photoType: photo?.type ?? null,
-      thumb: thumb ? thumb.bytes : null,
-      thumbType: thumb?.type ?? null,
+      photo: new Uint8Array(photo.bytes),
+      photoType: photo.type,
+      thumb: thumb.bytes,
+      thumbType: thumb.type,
       expiresAt: daysFromNow(LISTING_TTL_DAYS),
     },
   });

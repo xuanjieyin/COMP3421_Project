@@ -49,6 +49,8 @@ test("the seller sees every pending offer and accepting one declines the rest", 
   await seller.getByLabel("Title").fill(title);
   await seller.getByLabel("Description").fill("Works well, includes the stand, pickup on campus.");
   await seller.getByLabel("Price (HK$)").fill("300");
+  await seller.locator('input[name="photo"]').setInputFiles("prisma/demo-photos/macbook-air.png");
+  await expect(seller.getByAltText("Selected photo preview")).toBeVisible();
   await seller.getByRole("button", { name: "Publish" }).click();
   await expect(seller.getByRole("heading", { name: title })).toBeVisible();
 

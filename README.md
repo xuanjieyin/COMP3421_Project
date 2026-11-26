@@ -13,7 +13,7 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - Save one or more pickup spots on your profile (click the campus map). Sellers can add,
   rename or remove spots at any time, and every listing they post uses them.
 - Browse and filter listings by keyword, category and price range.
-- Post a listing with one photo, a price and a condition. Listings expire after 30 days.
+- Post a listing with one photo (required), a price and a condition. Listings expire after 30 days.
 - Edit a listing after posting (everything except its pickup spots, which live on the profile).
 - Reserve a listing by offering a pickup window. The offer form lives on its own page
   (`/listings/[id]/offer`), where the buyer also clicks the map to pick a meeting point —

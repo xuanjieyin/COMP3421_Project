@@ -7,12 +7,20 @@ import { CATEGORIES, CONDITIONS, MAX_PHOTO_BYTES } from "@/lib/constants";
 
 type Spot = { id: string; label: string; lat: number; lng: number };
 
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read the file."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function NewListingPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
   const [spots, setSpots] = useState<Spot[] | null>(null);
   const [signedIn, setSignedIn] = useState(true);
 
@@ -41,30 +49,43 @@ export default function NewListingPage() {
   function onPhoto(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) {
-      setPhoto(null);
       setPreview(null);
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
       setError("Photos must be 2 MB or smaller.");
+      setPreview(null);
       event.target.value = "";
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result);
-      setPhoto(dataUrl);
-      setPreview(dataUrl);
-      setError(null);
-    };
-    reader.readAsDataURL(file);
+    readAsDataUrl(file)
+      .then((dataUrl) => {
+        setPreview(dataUrl);
+        setError(null);
+      })
+      .catch(() => setError("Could not read that photo. Try another file."));
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fd = new FormData(event.currentTarget);
+    const file = fd.get("photo");
+    // Read the chosen file at submit time so a fast click cannot beat the preview.
+    if (!(file instanceof File) || file.size === 0) {
+      setError("Add a photo of the item.");
+      return;
+    }
     setPending(true);
     setError(null);
+
+    let photo: string;
+    try {
+      photo = await readAsDataUrl(file);
+    } catch {
+      setPending(false);
+      setError("Could not read that photo. Try another file.");
+      return;
+    }
 
     const res = await fetch("/api/listings", {
       method: "POST",
@@ -93,7 +114,7 @@ export default function NewListingPage() {
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-bold tracking-tight">Sell something</h1>
       <p className="mt-1 text-sm text-neutral-600">
-        One photo, a real price, and your saved pickup spots.
+        One photo (required), a real price, and your saved pickup spots.
       </p>
 
       <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
@@ -155,8 +176,8 @@ export default function NewListingPage() {
         </div>
 
         <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Photo (PNG, JPEG or WebP, ≤ 2 MB)</span>
-          <input name="photo" type="file" accept="image/png,image/jpeg,image/webp" onChange={onPhoto} className="text-sm" />
+          <span className="text-sm font-medium">Photo, required (PNG, JPEG or WebP, ≤ 2 MB)</span>
+          <input name="photo" type="file" accept="image/png,image/jpeg,image/webp" required onChange={onPhoto} className="text-sm" />
           {preview && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="Selected photo preview" className="mt-2 max-h-48 w-auto rounded-md border border-neutral-200 object-contain" />

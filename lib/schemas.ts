@@ -34,11 +34,10 @@ export const listingInput = z.object({
   price: z.number().int().min(0).max(200_000),
   category: z.string().refine((v) => CATEGORY_IDS.includes(v), "Unknown category."),
   condition: z.string().refine((v) => CONDITION_IDS.includes(v), "Unknown condition."),
+  // A listing must show the item, so the photo cannot be skipped when posting.
   photo: z
-    .string()
-    .regex(/^data:image\/(png|jpeg|webp);base64,/, "Photo must be a PNG, JPEG or WebP.")
-    .nullable()
-    .optional(),
+    .string({ error: "Add a photo of the item." })
+    .regex(/^data:image\/(png|jpeg|webp);base64,/, "Photo must be a PNG, JPEG or WebP."),
 });
 
 export const listingPatch = listingInput.partial();
