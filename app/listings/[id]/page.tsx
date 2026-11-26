@@ -34,7 +34,19 @@ export default async function ListingPage({ params }: PageProps) {
 
   const listing = await prisma.listing.findUnique({
     where: { id },
-    include: {
+    // explicit select: the photo and thumb bytes are served by their own routes
+    select: {
+      id: true,
+      sellerId: true,
+      title: true,
+      description: true,
+      price: true,
+      category: true,
+      condition: true,
+      status: true,
+      photoType: true,
+      createdAt: true,
+      expiresAt: true,
       seller: { include: { spots: true } },
       deals: {
         where: { status: { in: [...LIVE] } },

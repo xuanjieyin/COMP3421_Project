@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { daysFromNow } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
 import { findListings, parseFilters } from "@/lib/listings";
+import { makeThumb } from "@/lib/images";
 import { decodePhoto, listingInput } from "@/lib/schemas";
 import { listingSummary } from "@/lib/serialize";
 
@@ -20,6 +21,7 @@ export const POST = route(async (req) => {
   const data = listingInput.parse(await readJson(req));
 
   const photo = data.photo ? decodePhoto(data.photo) : null;
+  const thumb = photo ? await makeThumb(photo.bytes) : null;
 
   const listing = await prisma.listing.create({
     data: {
@@ -31,6 +33,8 @@ export const POST = route(async (req) => {
       condition: data.condition,
       photo: photo ? new Uint8Array(photo.bytes) : null,
       photoType: photo?.type ?? null,
+      thumb: thumb ? thumb.bytes : null,
+      thumbType: thumb?.type ?? null,
       expiresAt: daysFromNow(LISTING_TTL_DAYS),
     },
   });

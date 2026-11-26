@@ -116,6 +116,9 @@ model Listing {
   condition   String
   photo       Bytes?
   photoType   String?
+  // 300px-wide copy used by the browse grid; the detail page uses `photo`.
+  thumb       Bytes?
+  thumbType   String?
   status      ListingStatus @default(AVAILABLE)
   createdAt   DateTime      @default(now())
   expiresAt   DateTime

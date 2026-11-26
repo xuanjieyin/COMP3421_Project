@@ -22,7 +22,7 @@ export default function ListingCard({ id, title, price, category, condition, has
         {hasPhoto ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={`/api/listings/${id}/photo`}
+            src={`/api/listings/${id}/thumb`}
             alt={title}
             className="h-full w-full object-cover"
             loading="lazy"

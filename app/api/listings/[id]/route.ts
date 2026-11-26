@@ -3,6 +3,7 @@ import { getCurrentUser, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isExpired } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
+import { makeThumb } from "@/lib/images";
 import { decodePhoto, listingPatch } from "@/lib/schemas";
 import { listingSummary, publicListing } from "@/lib/serialize";
 
@@ -63,6 +64,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
 
   const data = listingPatch.parse(await readJson(req));
   const photo = data.photo ? decodePhoto(data.photo) : undefined;
+  const thumb = photo ? await makeThumb(photo.bytes) : undefined;
 
   const updated = await prisma.listing.update({
     where: { id },
@@ -72,7 +74,14 @@ export const PATCH = route(async (req, ctx: Ctx) => {
       ...(data.price !== undefined ? { price: data.price } : {}),
       ...(data.category !== undefined ? { category: data.category } : {}),
       ...(data.condition !== undefined ? { condition: data.condition } : {}),
-      ...(photo ? { photo: new Uint8Array(photo.bytes), photoType: photo.type } : {}),
+      ...(photo
+        ? {
+            photo: new Uint8Array(photo.bytes),
+            photoType: photo.type,
+            thumb: thumb?.bytes,
+            thumbType: thumb?.type,
+          }
+        : {}),
     },
   });
 

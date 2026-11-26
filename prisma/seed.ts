@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { makeThumb } from "../lib/images";
 import bcrypt from "bcryptjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -149,7 +150,13 @@ async function main() {
   for (let i = 0; i < LISTINGS.length; i++) {
     const { photoFile, ...item } = LISTINGS[i];
     const photo = loadPhoto(photoFile);
-    const photoData = { photo: new Uint8Array(photo.data), photoType: photo.type };
+    const thumb = await makeThumb(photo.data);
+    const photoData = {
+      photo: new Uint8Array(photo.data),
+      photoType: photo.type,
+      thumb: thumb.bytes,
+      thumbType: thumb.type,
+    };
 
     // Re-running the seed adds photos to the demo listings already in the database
     // without touching a photo the seller uploaded themselves.
