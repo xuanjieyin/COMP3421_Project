@@ -50,6 +50,8 @@ test("a student can sell, another can offer, and rating unlocks after completion
   await seller.getByLabel("Title").fill(title);
   await seller.getByLabel("Description").fill("Barely used, works fine, pickup on campus.");
   await seller.getByLabel("Price (HK$)").fill("88");
+  await seller.locator('input[name="photo"]').setInputFiles("prisma/demo-photos/kettle.png");
+  await expect(seller.getByAltText("Selected photo preview")).toBeVisible();
   await seller.getByRole("button", { name: "Publish" }).click();
   await expect(seller.getByRole("heading", { name: title })).toBeVisible();
   const listingPath = new URL(seller.url()).pathname;
