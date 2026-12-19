@@ -93,11 +93,17 @@ export default async function ModerationPage() {
               <p className="mt-1 text-xs text-neutral-500">
                 reported by {report.reporter.name} · {report.createdAt.toLocaleString()}
               </p>
-              <div className="mt-3">
+              <div className="mt-3 flex flex-wrap items-start gap-3">
                 <ModActions
                   reportId={report.id}
                   target={report.listing ? "listing" : report.targetUser ? "user" : "message"}
                 />
+                <Link
+                  href={`/reports/${report.id}`}
+                  className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50"
+                >
+                  Open report thread
+                </Link>
               </div>
             </li>
           ))}

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ListingCard from "@/components/ListingCard";
+import ModUserActions from "@/components/ModUserActions";
 import ReportForm from "@/components/ReportForm";
 import SellerSpotMap from "@/components/SellerSpotMap";
 import { getCurrentUser } from "@/lib/auth";
@@ -55,11 +56,21 @@ export default async function ProfilePage({ params }: PageProps) {
           {" · "}
           {user._count.listings} listing{user._count.listings === 1 ? "" : "s"}
         </p>
-        {viewer.id !== user.id && (
+        {viewer.id !== user.id && viewer.role !== "MODERATOR" && (
           <details className="mt-3 text-sm">
             <summary className="cursor-pointer text-neutral-600">Report this user</summary>
             <ReportForm target={{ type: "user", id: user.id }} />
           </details>
+        )}
+        {viewer.role === "MODERATOR" && viewer.id !== user.id && (
+          <div className="mt-3 rounded-lg border border-neutral-200 p-3">
+            <p className="text-xs text-neutral-500">
+              Account status: {user.suspendedAt ? "suspended" : "active"}
+            </p>
+            <div className="mt-2">
+              <ModUserActions userId={user.id} suspended={Boolean(user.suspendedAt)} />
+            </div>
+          </div>
         )}
       </div>
 

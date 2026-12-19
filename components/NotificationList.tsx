@@ -43,6 +43,8 @@ const ICONS: Record<string, LucideIcon> = {
   ACCOUNT_SUSPENDED: Ban,
   ACCOUNT_REINSTATED: ShieldCheck,
   MESSAGE_RECEIVED: MessageCircle,
+  REPORT_RESOLVED: CheckCheck,
+  REPORT_MESSAGE: MessageCircle,
 };
 
 export default function NotificationList({

@@ -12,6 +12,7 @@ export const metadata = { title: "Chats — Campus Swap" };
 export default async function ChatsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "MODERATOR") redirect("/mod");
 
   const conversations = await listConversationsForUser(user.id);
 

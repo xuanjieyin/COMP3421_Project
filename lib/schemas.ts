@@ -91,10 +91,16 @@ export const reportInput = z
 
 export const modActionInput = z.object({
   action: z.enum(["remove", "dismiss"]),
+  reason: z.string().trim().max(300).optional(),
+});
+
+export const modListingInput = z.object({
+  reason: z.string().trim().min(3, "Give a reason.").max(300),
 });
 
 export const userActionInput = z.object({
   action: z.enum(["suspend", "restore"]),
+  reason: z.string().trim().max(300).optional(),
 });
 
 // Turn a data URL into bytes and reject anything over 2 MB.

@@ -26,6 +26,7 @@ export default async function ChatPage({ params }: PageProps) {
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "MODERATOR") redirect("/mod");
 
   const conversation = await prisma.conversation.findUnique({
     where: { id },

@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
 import { lockUserForUpdate } from "@/lib/locks";
@@ -11,7 +11,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const POST = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   const input = reviewInput.parse(await readJson(req));
 
   let review;

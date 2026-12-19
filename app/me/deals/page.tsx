@@ -20,6 +20,7 @@ const PILL: Record<string, string> = {
 export default async function MyDealsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  if (user.role === "MODERATOR") redirect("/mod");
 
   const deals = await prisma.deal.findMany({
     where: {

@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
 import { lockUserForUpdate } from "@/lib/locks";
-import { notify, quote, shorten } from "@/lib/notifications";
+import { notifyModerators, quote, shorten } from "@/lib/notifications";
 import { reportInput } from "@/lib/schemas";
 
 type ReportTarget =
@@ -106,19 +106,11 @@ export const POST = route(async (req) => {
       },
     });
 
-    const moderators = await tx.user.findMany({
-      where: { role: "MODERATOR" },
-      select: { id: true },
+    await notifyModerators(tx, {
+      type: "REPORT_RECEIVED",
+      message: `${user.name} reported ${quote(target.label)}: ${quote(shorten(input.reason))}`,
+      href: `/reports/${created.id}`,
     });
-    await notify(
-      tx,
-      moderators.map((moderator) => ({
-        userId: moderator.id,
-        type: "REPORT_RECEIVED" as const,
-        message: `${user.name} reported ${quote(target.label)}: ${quote(shorten(input.reason))}`,
-        href: "/mod",
-      })),
-    );
 
     return created;
   });

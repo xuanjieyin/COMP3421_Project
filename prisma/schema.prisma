@@ -56,6 +56,8 @@ enum NotificationType {
   ACCOUNT_SUSPENDED
   ACCOUNT_REINSTATED
   MESSAGE_RECEIVED
+  REPORT_RESOLVED
+  REPORT_MESSAGE
 }
 
 model User {
@@ -79,6 +81,7 @@ model User {
   notifications Notification[]
   conversations Conversation[] @relation("ConversationBuyer")
   messages      Message[]      @relation("MessageSender")
+  reportMessages ReportMessage[] @relation("ReportMessageSender")
 }
 
 /// One row per event a user should hear about. `readAt` drives the unread badge.
@@ -224,6 +227,20 @@ model Report {
   targetUser User?    @relation("ReportTarget", fields: [targetUserId], references: [id])
   message    Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
   reporter   User     @relation("Reporter", fields: [reporterId], references: [id])
+  messages   ReportMessage[]
 
   @@index([status])
+}
+
+model ReportMessage {
+  id        String   @id @default(cuid())
+  reportId  String
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  report Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  sender User   @relation("ReportMessageSender", fields: [senderId], references: [id])
+
+  @@index([reportId, createdAt])
 }

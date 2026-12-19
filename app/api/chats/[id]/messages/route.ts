@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { conversationForUser, otherPartyId } from "@/lib/chat";
 import { prisma } from "@/lib/db";
 import { readJson, route } from "@/lib/http";
@@ -25,7 +25,7 @@ export const GET = route(async (_req, ctx: Ctx) => {
 
 export const POST = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   const conversation = await conversationForUser(id, user.id);
   const { body } = messageInput.parse(await readJson(req));
   const recipientId = otherPartyId(conversation, user.id);

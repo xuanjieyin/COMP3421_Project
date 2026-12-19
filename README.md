@@ -33,11 +33,15 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
   sides can rate each other from the chat; accepting an offer opens the chat.
 - An in-app notification lands when someone offers on your listing, messages you, accepts
   or declines your offer, completes or cancels a deal, rates you, or when a moderator acts on your
-  account or listing. Moderators are notified of new reports. The bell in the header
+  account or listing. Moderators are notified of new reports and replies; reporters are
+  notified when a moderator replies on their report or resolves it. The bell in the header
   shows the unread count; `/notifications` lists everything and can mark it all read.
 - Report a listing from its page, a buyer or seller from an offer or profile, a chat
-  participant from a chat, or an individual message from the conversation. A student
-  moderator can read reports and remove a listing, remove a message or suspend an account.
+  participant from a chat, or an individual message from the conversation. A reporter can
+  open their report thread from the confirmation link and reply to moderators there. Moderators
+  can read reports and remove a listing, remove a message or suspend an account. Moderator
+  accounts do not buy or sell; while browsing a listing they can take it down directly, and
+  on a profile they can suspend or restore the account.
 
 ## Requirements
 
@@ -142,13 +146,14 @@ app/
   api/me/spots/     the seller's preferred meetup locations
   api/deals/        accept, decline, complete, cancel, review
   api/chats/        start a chat, list messages, send, mark read
-  api/reports/      report a listing, user or message
-  api/mod/          moderator queue and account suspension
+  api/reports/      report a listing, user or message, and reply on the report thread
+  api/mod/          moderator queue, direct listing removal and account suspension
   api/notifications/ unread list actions: mark one or all as read
   page.tsx          browse and search
   listings/         listing detail, make an offer, create, edit
   me/               my listings, my chats, my deals, my meetup locations
   mod/              moderation queue
+  reports/          report details and the reporter–moderator thread
   notifications/    every notification for the signed-in user
   u/[id]/           public profile, live listings and preferred meetup locations
 components/         navigation, cards, the campus map and the client-side forms
@@ -163,7 +168,7 @@ lib/
   dates.ts          expiry and "listed 2 d ago" helpers
   notifications.ts  notification rows written alongside deal, review and moderation events
 prisma/
-  schema.prisma     nine tables
+  schema.prisma     database tables
   migrations/       multiple pending offers, seller pickup spots, deal meeting points, notifications, chat
   seed.ts           demo data
   demo-photos/      PNG photos for the demo listings (credits in CREDITS.md)

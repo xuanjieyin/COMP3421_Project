@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { assertCanAct, listingStatusFor, nextStatus } from "@/lib/deals";
 import { prisma } from "@/lib/db";
 import { isExpired } from "@/lib/dates";
@@ -14,7 +14,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const PATCH = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   const { action } = dealAction.parse(await readJson(req));
 
   const existing = await prisma.deal.findUnique({

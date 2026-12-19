@@ -28,6 +28,7 @@ export default async function EditListingPage({ params }: PageProps) {
 
   const viewer = await getCurrentUser();
   if (!viewer) redirect(`/login?next=/listings/${id}/edit`);
+  if (viewer.role === "MODERATOR") redirect(`/listings/${id}`);
   if (viewer.id !== listing.sellerId) redirect(`/listings/${id}`);
   if (listing.status !== "AVAILABLE" && listing.status !== "EXPIRED") {
     redirect(`/listings/${id}`);

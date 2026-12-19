@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
 import { lockUserForUpdate } from "@/lib/locks";
@@ -18,7 +18,7 @@ export const GET = route(async () => {
 });
 
 export const POST = route(async (req) => {
-  const user = await requireUser();
+  const user = await requireStudent();
   const data = spotInput.parse(await readJson(req));
 
   const spot = await prisma.$transaction(async (tx) => {

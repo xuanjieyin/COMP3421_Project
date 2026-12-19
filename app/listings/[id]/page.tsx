@@ -3,6 +3,7 @@ import { MapPin, ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import DealActions from "@/components/DealActions";
+import ModListingActions from "@/components/ModListingActions";
 import SellerSpotMap from "@/components/SellerSpotMap";
 import ReportForm from "@/components/ReportForm";
 import StartChatButton from "@/components/StartChatButton";
@@ -66,6 +67,7 @@ export default async function ListingPage({ params }: PageProps) {
   const viewer = await getCurrentUser();
   if (!viewer) redirect(`/login?next=/listings/${id}`);
   const isOwner = viewer.id === listing.sellerId;
+  const isModerator = viewer.role === "MODERATOR";
   const expired = isExpired(listing.expiresAt);
 
   const pendingOffers = listing.deals.filter((deal) => deal.status === "PENDING");
@@ -99,6 +101,7 @@ export default async function ListingPage({ params }: PageProps) {
   const canReserve =
     Boolean(viewer) &&
     !isOwner &&
+    !isModerator &&
     !hasOpenOffer &&
     listing.status === "AVAILABLE" &&
     !expired;
@@ -178,9 +181,17 @@ export default async function ListingPage({ params }: PageProps) {
                 "New seller · no ratings yet"
               )}
             </p>
-            {!isOwner && (
+            {!isOwner && !isModerator && (
               <div className="mt-3">
                 <StartChatButton listingId={listing.id} conversationId={myChat?.id} />
+              </div>
+            )}
+            {isModerator && listing.status !== "REMOVED" && (
+              <div className="mt-3 border-t border-neutral-100 pt-3">
+                <p className="text-xs text-neutral-500">Moderator action</p>
+                <div className="mt-2">
+                  <ModListingActions listingId={listing.id} />
+                </div>
               </div>
             )}
             <div className="mt-3 border-t border-neutral-100 pt-3">
@@ -376,7 +387,7 @@ export default async function ListingPage({ params }: PageProps) {
             </div>
           )}
 
-          {viewer && !isOwner && (
+          {viewer && !isOwner && !isModerator && (
             <details className="rounded-lg border border-neutral-200 p-4 text-sm">
               <summary className="cursor-pointer font-medium">Report this listing</summary>
               <ReportForm target={{ type: "listing", id: listing.id }} />

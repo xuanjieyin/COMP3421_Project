@@ -41,6 +41,7 @@ export default async function OfferPage({ params }: PageProps) {
 
   const viewer = await getCurrentUser();
   if (!viewer) redirect(`/login?next=/listings/${id}/offer`);
+  if (viewer.role === "MODERATOR") redirect(`/listings/${id}`);
   if (viewer.id === listing.sellerId) redirect(`/listings/${id}`);
 
   const pendingOffer = await prisma.deal.findFirst({

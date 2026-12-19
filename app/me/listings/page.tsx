@@ -11,6 +11,7 @@ const LIVE = ["PENDING", "ACCEPTED"] as const;
 export default async function MyListingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/me/listings");
+  if (user.role === "MODERATOR") redirect("/mod");
 
   const listings = await prisma.listing.findMany({
     where: { sellerId: user.id },

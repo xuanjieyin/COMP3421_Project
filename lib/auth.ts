@@ -60,6 +60,14 @@ export async function requireUser(): Promise<User> {
   return user;
 }
 
+export async function requireStudent(): Promise<User> {
+  const user = await requireUser();
+  if (user.role === "MODERATOR") {
+    throw new HttpError(403, "MODERATOR_ACCOUNT", "Moderator accounts cannot buy or sell.");
+  }
+  return user;
+}
+
 export async function requireModerator(): Promise<User> {
   const user = await requireUser();
   if (user.role !== "MODERATOR") {

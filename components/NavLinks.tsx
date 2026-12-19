@@ -56,16 +56,18 @@ export default function NavLinks({
     <>
       <nav aria-label="Main" className="hidden flex-wrap items-center gap-4 text-sm text-neutral-700 lg:flex">
         {item("/", "Browse")}
-        {signedIn && (
-          <>
-            {item("/listings/new", "Sell")}
-            {item("/me/chats", "Chats", "", chatUnreadCount)}
-            {item("/me/listings", "My listings")}
-            {item("/me/spots", "Meetup locations")}
-            {item("/me/deals", "My deals")}
-            {isModerator && item("/mod", "Moderation", "text-red-700 hover:text-red-800")}
-          </>
-        )}
+        {signedIn &&
+          (isModerator ? (
+            item("/mod", "Moderation", "text-red-700 hover:text-red-800")
+          ) : (
+            <>
+              {item("/listings/new", "Sell")}
+              {item("/me/chats", "Chats", "", chatUnreadCount)}
+              {item("/me/listings", "My listings")}
+              {item("/me/spots", "Meetup locations")}
+              {item("/me/deals", "My deals")}
+            </>
+          ))}
       </nav>
 
       <nav
@@ -73,15 +75,22 @@ export default function NavLinks({
         className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_12px_rgba(0,0,0,0.06)] backdrop-blur lg:hidden"
       >
         {signedIn ? (
-          <>
-            {mobileItem("/", "Browse", House)}
-            {mobileItem("/listings/new", "Sell", Plus)}
-            {mobileItem("/me/chats", "Chats", MessageCircle, chatUnreadCount)}
-            {mobileItem("/me/listings", "Listings", Package)}
-            {mobileItem("/me/deals", "Deals", Handshake)}
-            {mobileItem("/notifications", "Alerts", Bell, unreadCount)}
-            {isModerator && mobileItem("/mod", "Mod", Shield)}
-          </>
+          isModerator ? (
+            <>
+              {mobileItem("/", "Browse", House)}
+              {mobileItem("/mod", "Mod", Shield)}
+              {mobileItem("/notifications", "Alerts", Bell, unreadCount)}
+            </>
+          ) : (
+            <>
+              {mobileItem("/", "Browse", House)}
+              {mobileItem("/listings/new", "Sell", Plus)}
+              {mobileItem("/me/chats", "Chats", MessageCircle, chatUnreadCount)}
+              {mobileItem("/me/listings", "Listings", Package)}
+              {mobileItem("/me/deals", "Deals", Handshake)}
+              {mobileItem("/notifications", "Alerts", Bell, unreadCount)}
+            </>
+          )
         ) : (
           <>
             {mobileItem("/", "Browse", House)}

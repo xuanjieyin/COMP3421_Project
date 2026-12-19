@@ -75,11 +75,13 @@ test("a message and a user can be reported and a moderator can action them", asy
   await mod.goto("/mod");
   const messageReport = mod.locator("li", { hasText: message });
   await expect(messageReport).toBeVisible();
+  await messageReport.getByLabel("Reason").fill("Spam message");
   await messageReport.getByRole("button", { name: "Remove message" }).click();
   await expect(mod.locator("li", { hasText: message })).toHaveCount(0);
 
   const userReport = mod.locator("li", { hasText: "This account looks fake" });
   await expect(userReport).toBeVisible();
+  await userReport.getByLabel("Reason").fill("Fake account");
   await userReport.getByRole("button", { name: "Suspend user" }).click();
   await expect(mod.locator("li", { hasText: "This account looks fake" })).toHaveCount(0);
 

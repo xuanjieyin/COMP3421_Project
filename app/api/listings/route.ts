@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { LISTING_TTL_DAYS } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { daysFromNow } from "@/lib/dates";
@@ -18,7 +18,7 @@ export const GET = route(async (req) => {
 });
 
 export const POST = route(async (req) => {
-  const user = await requireUser();
+  const user = await requireStudent();
   const data = listingInput.parse(await readJson(req));
 
   const photo = decodePhoto(data.photo);

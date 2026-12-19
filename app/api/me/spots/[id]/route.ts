@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
 import { spotPatch } from "@/lib/schemas";
@@ -16,7 +16,7 @@ async function ownSpot(id: string, userId: string) {
 
 export const PATCH = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   await ownSpot(id, user.id);
 
   const data = spotPatch.parse(await readJson(req));
@@ -26,7 +26,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
 
 export const DELETE = route(async (_req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   await ownSpot(id, user.id);
   await prisma.pickupSpot.delete({ where: { id } });
   return new NextResponse(null, { status: 204 });

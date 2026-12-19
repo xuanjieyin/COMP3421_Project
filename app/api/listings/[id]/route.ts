@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isExpired } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
@@ -49,7 +49,7 @@ export const GET = route(async (_req, ctx: Ctx) => {
 
 export const PATCH = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   const existing = await prisma.listing.findUnique({
     where: { id },
     select: { sellerId: true },
@@ -110,7 +110,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
 
 export const DELETE = route(async (_req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   const existing = await prisma.listing.findUnique({
     where: { id },
     select: { sellerId: true },

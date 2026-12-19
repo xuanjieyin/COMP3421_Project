@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { listConversationsForUser } from "@/lib/chat";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
@@ -12,7 +12,7 @@ export const GET = route(async () => {
 });
 
 export const POST = route(async (req) => {
-  const user = await requireUser();
+  const user = await requireStudent();
   const { listingId } = conversationInput.parse(await readJson(req));
 
   const listing = await prisma.listing.findUnique({

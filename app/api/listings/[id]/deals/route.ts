@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { requireStudent, requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { daysFromNow, isExpired, minutesAgo } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
@@ -16,7 +16,7 @@ const MAX_WINDOW_DAYS = 14;
 
 export const POST = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
-  const user = await requireUser();
+  const user = await requireStudent();
   const input = dealInput.parse(await readJson(req));
 
   const listing = await prisma.listing.findUnique({ where: { id } });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireModerator } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HttpError, readJson, route } from "@/lib/http";
-import { notify, quote } from "@/lib/notifications";
+import { notify, quote, withReason } from "@/lib/notifications";
 import { modActionInput } from "@/lib/schemas";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export const PATCH = route(async (req, ctx: Ctx) => {
   const { id } = await ctx.params;
   const moderator = await requireModerator();
-  const { action } = modActionInput.parse(await readJson(req));
+  const { action, reason } = modActionInput.parse(await readJson(req));
 
   const report = await prisma.report.findUnique({
     where: { id },
@@ -23,6 +23,9 @@ export const PATCH = route(async (req, ctx: Ctx) => {
   if (!report) throw new HttpError(404, "NOT_FOUND", "That report does not exist.");
   if (report.status !== "OPEN") {
     throw new HttpError(409, "ALREADY_HANDLED", "This report has already been handled.");
+  }
+  if (action === "remove" && !reason) {
+    throw new HttpError(400, "REASON_REQUIRED", "Give a reason for removing this.");
   }
   if (action === "remove" && report.targetUserId === moderator.id) {
     throw new HttpError(400, "SELF", "You cannot suspend yourself.");
@@ -37,6 +40,24 @@ export const PATCH = route(async (req, ctx: Ctx) => {
       throw new HttpError(409, "ALREADY_HANDLED", "This report has already been handled.");
     }
 
+    const resolution =
+      action === "dismiss"
+        ? "A moderator reviewed your report and took no action."
+        : report.listing
+          ? `A moderator removed the listing ${quote(report.listing.title)} that you reported.`
+          : report.targetUser
+            ? "A moderator suspended the account you reported."
+            : "A moderator removed the message you reported.";
+
+    await notify(tx, [
+      {
+        userId: report.reporterId,
+        type: "REPORT_RESOLVED",
+        message: withReason(resolution, reason),
+        href: `/reports/${report.id}`,
+      },
+    ]);
+
     if (action === "remove") {
       if (report.listing) {
         const removed = await tx.listing.updateMany({
@@ -48,7 +69,10 @@ export const PATCH = route(async (req, ctx: Ctx) => {
             {
               userId: report.listing.sellerId,
               type: "LISTING_REMOVED",
-              message: `A moderator removed your listing ${quote(report.listing.title)}.`,
+              message: withReason(
+                `A moderator removed your listing ${quote(report.listing.title)}.`,
+                reason,
+              ),
               href: `/listings/${report.listing.id}`,
             },
           ]);
@@ -63,8 +87,10 @@ export const PATCH = route(async (req, ctx: Ctx) => {
             {
               userId: report.targetUser.id,
               type: "ACCOUNT_SUSPENDED",
-              message:
+              message: withReason(
                 "A moderator suspended your account. You cannot make offers or post listings while it is suspended.",
+                reason,
+              ),
               href: null,
             },
           ]);
@@ -79,7 +105,10 @@ export const PATCH = route(async (req, ctx: Ctx) => {
             {
               userId: report.message.senderId,
               type: "MESSAGE_REMOVED",
-              message: "A moderator removed one of your messages after a report.",
+              message: withReason(
+                "A moderator removed one of your messages after a report.",
+                reason,
+              ),
               href: `/me/chats/${report.message.conversationId}`,
             },
           ]);

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -23,7 +24,7 @@ const DONE: Record<ReportTarget["type"], string> = {
 export default function ReportForm({ target }: { target: ReportTarget }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [reportId, setReportId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -44,12 +45,19 @@ export default function ReportForm({ target }: { target: ReportTarget }) {
       setError(data?.error?.message ?? "Could not send the report.");
       return;
     }
-    setDone(true);
+    setReportId(data.id);
     router.refresh();
   }
 
-  if (done) {
-    return <p className="mt-2 text-xs text-neutral-600">{DONE[target.type]}</p>;
+  if (reportId) {
+    return (
+      <p className="mt-2 text-xs text-neutral-600">
+        {DONE[target.type]}{" "}
+        <Link href={`/reports/${reportId}`} className="font-medium underline">
+          View report
+        </Link>
+      </p>
+    );
   }
 
   return (

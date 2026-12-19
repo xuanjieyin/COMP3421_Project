@@ -19,14 +19,20 @@ export default function ModActions({
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
 
   async function run(action: "remove" | "dismiss") {
+    const cleaned = reason.trim();
+    if (action === "remove" && cleaned.length < 3) {
+      setError("Give a reason for removing this.");
+      return;
+    }
     setBusy(action);
     setError(null);
     const res = await fetch(`/api/mod/reports/${reportId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, reason: cleaned || undefined }),
     });
     const data = await res.json().catch(() => null);
     setBusy(null);
@@ -38,7 +44,17 @@ export default function ModActions({
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1">
+        <span className="text-xs font-medium text-neutral-600">Reason (shown to the user)</span>
+        <input
+          value={reason}
+          onChange={(event) => setReason(event.target.value)}
+          maxLength={300}
+          placeholder="Why is this being actioned?"
+          className="w-full max-w-md rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
+        />
+      </label>
       <div className="flex gap-2">
         <button
           type="button"

@@ -9,6 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function MySpotsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/me/spots");
+  if (user.role === "MODERATOR") redirect("/mod");
 
   const spots = await prisma.pickupSpot.findMany({
     where: { userId: user.id },
