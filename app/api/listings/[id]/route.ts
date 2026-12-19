@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser, requireUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { isExpired } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
@@ -12,6 +12,7 @@ type Ctx = { params: Promise<{ id: string }> };
 const LIVE = ["PENDING", "ACCEPTED"] as const;
 
 export const GET = route(async (_req, ctx: Ctx) => {
+  const viewer = await requireUser();
   const { id } = await ctx.params;
   const listing = await prisma.listing.findUnique({
     where: { id },
@@ -19,8 +20,7 @@ export const GET = route(async (_req, ctx: Ctx) => {
   });
   if (!listing) throw new HttpError(404, "NOT_FOUND", "That listing does not exist.");
 
-  const viewer = await getCurrentUser();
-  const canSeeDeals = viewer?.id === listing.sellerId;
+  const canSeeDeals = viewer.id === listing.sellerId;
 
   // An accepted deal wins over pending ones; otherwise show the latest offer.
   const activeDeal =

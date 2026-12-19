@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import ListingCard from "@/components/ListingCard";
 import SellerSpotMap from "@/components/SellerSpotMap";
+import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,9 @@ type PageProps = { params: Promise<{ id: string }> };
 
 export default async function ProfilePage({ params }: PageProps) {
   const { id } = await params;
+
+  const viewer = await getCurrentUser();
+  if (!viewer) redirect(`/login?next=/u/${id}`);
 
   const user = await prisma.user.findUnique({
     where: { id },

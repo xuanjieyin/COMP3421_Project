@@ -8,8 +8,8 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 ## What the app does
 
 - Sign up with a `@connect.polyu.hk` address. Other addresses are rejected.
-- Browsing, searching and reading listings needs no account; only selling, reserving and
-  rating do.
+- Browsing and searching on the home page needs no account. Listing details and every
+  other page require signing in.
 - Save one or more pickup spots on your profile (click the campus map). Sellers can add,
   rename or remove spots at any time, and every listing they post uses them.
 - Browse and filter listings by keyword, category and price range.

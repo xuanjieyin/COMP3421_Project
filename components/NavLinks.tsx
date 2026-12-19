@@ -28,9 +28,9 @@ export default function NavLinks({ signedIn, isModerator }: Props) {
   return (
     <nav aria-label="Main" className="flex flex-wrap items-center gap-4 text-sm text-neutral-700">
       {item("/", "Browse")}
-      {item("/listings/new", "Sell")}
       {signedIn && (
         <>
+          {item("/listings/new", "Sell")}
           {item("/me/listings", "My listings")}
           {item("/me/spots", "Pickup spots")}
           {item("/me/deals", "My deals")}

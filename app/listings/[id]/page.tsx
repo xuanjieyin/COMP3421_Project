@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import DealActions from "@/components/DealActions";
 import SellerSpotMap from "@/components/SellerSpotMap";
 import ReportForm from "@/components/ReportForm";
@@ -62,7 +62,8 @@ export default async function ListingPage({ params }: PageProps) {
   const spots = listing.seller.spots;
 
   const viewer = await getCurrentUser();
-  const isOwner = viewer?.id === listing.sellerId;
+  if (!viewer) redirect(`/login?next=/listings/${id}`);
+  const isOwner = viewer.id === listing.sellerId;
   const expired = isExpired(listing.expiresAt);
 
   const pendingOffers = listing.deals.filter((deal) => deal.status === "PENDING");

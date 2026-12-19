@@ -10,6 +10,7 @@ import { decodePhoto, listingInput } from "@/lib/schemas";
 import { listingSummary } from "@/lib/serialize";
 
 export const GET = route(async (req) => {
+  await requireUser();
   const url = new URL(req.url);
   const filters = parseFilters(Object.fromEntries(url.searchParams.entries()));
   const result = await findListings(filters);
