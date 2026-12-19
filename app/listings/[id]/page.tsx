@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MapPin, ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import DealActions from "@/components/DealActions";
@@ -139,16 +140,40 @@ export default async function ListingPage({ params }: PageProps) {
             )}
           </div>
 
-          <div className="rounded-lg border border-neutral-200 p-4 text-sm">
-            <p className="text-neutral-600">Seller</p>
-            <Link href={`/u/${listing.seller.id}`} className="font-medium hover:underline">
+          <div className="rounded-xl border border-neutral-200 bg-white p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-neutral-500">Seller</p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+                PolyU account
+              </span>
+            </div>
+            <Link href={`/u/${listing.seller.id}`} className="mt-1 inline-block font-semibold hover:underline">
               {listing.seller.name}
             </Link>
-            <p className="mt-1 text-neutral-600">
-              {listing.seller.scoreCount > 0
-                ? `${listing.seller.score.toFixed(1)} ★ from ${listing.seller.scoreCount} rating${listing.seller.scoreCount === 1 ? "" : "s"}`
-                : "No ratings yet"}
+            <p className="mt-1 inline-flex items-center gap-1 text-xs text-neutral-600">
+              {listing.seller.scoreCount > 0 ? (
+                <>
+                  <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden />
+                  {listing.seller.score.toFixed(1)} from {listing.seller.scoreCount} rating
+                  {listing.seller.scoreCount === 1 ? "" : "s"}
+                </>
+              ) : (
+                "New seller · no ratings yet"
+              )}
             </p>
+            <div className="mt-3 border-t border-neutral-100 pt-3">
+              <p className="inline-flex items-center gap-1 font-medium">
+                <MapPin className="h-4 w-4 text-neutral-500" aria-hidden />
+                Campus meetup
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+                {spots.length > 0
+                  ? `${spots.length} seller-preferred pickup spot${spots.length === 1 ? "" : "s"} shown on the map below.`
+                  : "Suggest a campus meeting point when you make an offer."}
+                {spots.length > 0 && " You can suggest a different campus point in your offer."}
+              </p>
+            </div>
           </div>
 
           <dl className="grid grid-cols-2 gap-y-2 text-sm">
@@ -173,12 +198,17 @@ export default async function ListingPage({ params }: PageProps) {
           )}
 
           {canReserve && (
-            <Link
-              href={`/listings/${listing.id}/offer`}
-              className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
-            >
-              Make an offer
-            </Link>
+            <div>
+              <Link
+                href={`/listings/${listing.id}/offer`}
+                className="inline-flex w-full items-center justify-center rounded-md bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 sm:w-auto"
+              >
+                Make an offer
+              </Link>
+              <p className="mt-2 text-xs text-neutral-500">
+                Propose a pickup time and campus meeting point for the seller to review.
+              </p>
+            </div>
           )}
 
           {!isOwner && pendingOffers.length > 0 && !hasOpenOffer && (

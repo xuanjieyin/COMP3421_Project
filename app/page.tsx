@@ -42,8 +42,8 @@ export default async function BrowsePage({ searchParams }: PageProps) {
       </section>
 
       {/* Filters are a plain GET form: works without JS, shareable in the URL. */}
-      <form method="get" action="/" className="grid gap-3 rounded-lg border border-neutral-200 p-4 sm:grid-cols-2 lg:grid-cols-6">
-        <label className="flex flex-col gap-1 sm:col-span-2 lg:col-span-2">
+      <form method="get" action="/" className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 p-3 sm:p-4 lg:grid-cols-6">
+        <label className="col-span-2 flex flex-col gap-1 lg:col-span-2">
           <span className="text-xs font-medium text-neutral-600">Search</span>
           <input
             name="q"
@@ -82,7 +82,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
           </select>
         </label>
 
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
+        <div className="col-span-2 flex items-end gap-2 lg:col-span-6">
           <button type="submit" className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800">
             Apply filters
           </button>
@@ -101,7 +101,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
           {items.map((l) => (
             <ListingCard
               key={l.id}

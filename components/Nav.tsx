@@ -9,13 +9,17 @@ export default async function Nav() {
   const unread = user ? await unreadNotificationCount(user.id) : 0;
 
   return (
-    <header className="border-b border-neutral-200">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+    <header className="border-b border-neutral-200 bg-white">
+      <div className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3">
         <Link href="/" className="text-lg font-bold tracking-tight">
           Campus Swap
         </Link>
 
-        <NavLinks signedIn={Boolean(user)} isModerator={user?.role === "MODERATOR"} />
+        <NavLinks
+          signedIn={Boolean(user)}
+          isModerator={user?.role === "MODERATOR"}
+          unreadCount={unread}
+        />
 
         <div className="ml-auto flex items-center gap-3 text-sm">
           {user ? (
@@ -23,7 +27,7 @@ export default async function Nav() {
               <Link
                 href="/notifications"
                 aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
-                className="relative rounded-md p-1.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900"
+                className="relative hidden rounded-md p-1.5 text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900 lg:inline-flex"
               >
                 <Bell className="h-5 w-5" aria-hidden />
                 {unread > 0 && (
@@ -35,21 +39,24 @@ export default async function Nav() {
                   </span>
                 )}
               </Link>
-              <Link href={`/u/${user.id}`} className="text-neutral-700 hover:text-neutral-900">
+              <Link
+                href={`/u/${user.id}`}
+                className="max-w-20 truncate text-neutral-700 hover:text-neutral-900 lg:max-w-none"
+              >
                 {user.name}
               </Link>
               <form action="/api/auth/logout" method="post">
-                <button type="submit" className="rounded-md border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50">
+                <button type="submit" className="rounded-md border border-neutral-300 px-2 py-1 text-xs hover:bg-neutral-50 lg:px-3 lg:py-1.5 lg:text-sm">
                   Sign out
                 </button>
               </form>
             </>
           ) : (
             <>
-              <Link href="/login" className="rounded-md border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50">
+              <Link href="/login" className="hidden rounded-md border border-neutral-300 px-3 py-1.5 hover:bg-neutral-50 lg:inline-flex">
                 Sign in
               </Link>
-              <Link href="/register" className="rounded-md bg-neutral-900 px-3 py-1.5 text-white hover:bg-neutral-800">
+              <Link href="/register" className="hidden rounded-md bg-neutral-900 px-3 py-1.5 text-white hover:bg-neutral-800 lg:inline-flex">
                 Sign up
               </Link>
             </>

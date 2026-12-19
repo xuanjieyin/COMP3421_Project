@@ -21,8 +21,8 @@ export default function RootLayout({
           Skip to content
         </a>
         <Nav />
-        <main id="main" className="mx-auto max-w-5xl px-4 py-6">{children}</main>
-        <footer className="mt-12 border-t border-neutral-200 py-6 text-center text-xs text-neutral-500">
+        <main id="main" className="mx-auto max-w-5xl px-4 py-6 pb-24 lg:pb-6">{children}</main>
+        <footer className="mt-12 border-t border-neutral-200 pb-24 pt-6 text-center text-xs text-neutral-500 lg:pb-6">
           <p>Campus Swap · COMP3421 course project · dummy data only</p>
           <p className="mt-1">Pickups happen at fixed spots on and around the PolyU campus.</p>
         </footer>
