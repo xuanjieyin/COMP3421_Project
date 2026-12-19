@@ -22,7 +22,7 @@ export const POST = route(async (req) => {
 
   const count = await prisma.pickupSpot.count({ where: { userId: user.id } });
   if (count >= MAX_SPOTS) {
-    throw new HttpError(400, "TOO_MANY_SPOTS", `Keep at most ${MAX_SPOTS} pickup spots.`);
+    throw new HttpError(400, "TOO_MANY_SPOTS", `Keep at most ${MAX_SPOTS} preferred meetup locations.`);
   }
 
   const spot = await prisma.pickupSpot.create({

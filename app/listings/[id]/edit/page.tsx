@@ -34,7 +34,7 @@ export default async function EditListingPage({ params }: PageProps) {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Edit listing</h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Your pickup spots come from your profile, so they apply to every listing.
+          Your meetup locations come from your profile, so they apply to every listing.
         </p>
       </div>
 

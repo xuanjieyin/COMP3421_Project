@@ -80,10 +80,10 @@ export default async function ProfilePage({ params }: PageProps) {
 
       {user.spots.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Pickup spots</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">Preferred meetup locations</h2>
           <SellerSpotMap
             spots={user.spots}
-            label={`Pickup spots offered by ${user.name}`}
+            label={`Preferred meetup locations of ${user.name}`}
             heightClassName="h-72"
           />
         </section>

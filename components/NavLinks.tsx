@@ -61,7 +61,7 @@ export default function NavLinks({
             {item("/listings/new", "Sell")}
             {item("/me/chats", "Chats", "", chatUnreadCount)}
             {item("/me/listings", "My listings")}
-            {item("/me/spots", "Pickup spots")}
+            {item("/me/spots", "Meetup locations")}
             {item("/me/deals", "My deals")}
             {isModerator && item("/mod", "Moderation", "text-red-700 hover:text-red-800")}
           </>

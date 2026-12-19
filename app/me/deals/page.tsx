@@ -124,18 +124,18 @@ export default async function MyDealsPage() {
 
                     {spots.length > 0 ? (
                       <p className="mt-1 text-xs text-neutral-600">
-                        Pickup {spots.length === 1 ? "spot" : "spots"}:{" "}
+                        Meetup locations:{" "}
                         {spots.map((spot) => spot.label).join(" · ")}
                       </p>
                     ) : (
                       <p className="mt-1 text-xs text-neutral-500">
-                        The seller has not added a pickup spot yet.
+                        The seller has not added a meetup location yet.
                       </p>
                     )}
 
                     {live && spots.length > 0 && (
                       <details className="mt-2 text-xs text-neutral-600">
-                        <summary className="cursor-pointer">Show pickup spots on the map</summary>
+                        <summary className="cursor-pointer">Show meetup locations on the map</summary>
                         <SellerSpotMap
                           spots={spots}
                           points={
@@ -143,7 +143,7 @@ export default async function MyDealsPage() {
                               ? [{ id: deal.id, lat: deal.pickupLat, lng: deal.pickupLng, label: "Meeting point" }]
                               : []
                           }
-                          label={`Pickup spots offered by ${deal.listing.seller.name}`}
+                          label={`Preferred meetup locations of ${deal.listing.seller.name}`}
                         />
                       </details>
                     )}

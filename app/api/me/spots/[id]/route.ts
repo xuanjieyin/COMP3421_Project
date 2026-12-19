@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 async function ownSpot(id: string, userId: string) {
   const spot = await prisma.pickupSpot.findUnique({ where: { id } });
-  if (!spot) throw new HttpError(404, "NOT_FOUND", "That pickup spot does not exist.");
+  if (!spot) throw new HttpError(404, "NOT_FOUND", "That meetup location does not exist.");
   if (spot.userId !== userId) throw new HttpError(403, "FORBIDDEN", "This is not your spot.");
   return spot;
 }

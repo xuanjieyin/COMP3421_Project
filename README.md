@@ -10,11 +10,11 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - Sign up with a `@connect.polyu.hk` address. Other addresses are rejected.
 - Browsing and searching on the home page needs no account. Listing details and every
   other page require signing in.
-- Save one or more pickup spots on your profile (click the campus map). Sellers can add,
-  rename or remove spots at any time, and every listing they post uses them.
+- Save one or more preferred meetup locations on your profile (click the campus map).
+  Sellers can add, rename or remove them at any time, and every listing they post uses them.
 - Browse and filter listings by keyword, category and price range.
 - Post a listing with one photo (required), a price and a condition. Listings expire after 30 days.
-- Edit a listing after posting (everything except its pickup spots, which live on the profile).
+- Edit a listing after posting (everything except its meetup locations, which live on the profile).
 - Reserve a listing by offering a pickup window. The offer form lives on its own page
   (`/listings/[id]/offer`), where the buyer also clicks the map to pick a meeting point —
   the seller's spots are only suggestions. The seller accepts or declines, and the buyer
@@ -135,7 +135,7 @@ The app runs on Vercel, the database on Neon.
 app/
   api/auth/         register, login, logout, current user
   api/listings/     list, create, read, update, withdraw, photo, reserve
-  api/me/spots/     the seller's pickup spots
+  api/me/spots/     the seller's preferred meetup locations
   api/deals/        accept, decline, complete, cancel, review
   api/chats/        start a chat, list messages, send, mark read
   api/reports/      report a listing
@@ -143,10 +143,10 @@ app/
   api/notifications/ unread list actions: mark one or all as read
   page.tsx          browse and search
   listings/         listing detail, make an offer, create, edit
-  me/               my listings, my chats, my deals, my pickup spots
+  me/               my listings, my chats, my deals, my meetup locations
   mod/              moderation queue
   notifications/    every notification for the signed-in user
-  u/[id]/           public profile, live listings and pickup spots
+  u/[id]/           public profile, live listings and preferred meetup locations
 components/         navigation, cards, the campus map and the client-side forms
 lib/
   auth.ts           password hashing and the session cookie
@@ -174,13 +174,13 @@ tools/
 - Chat is text-only (no photo attachments) and updates by polling every few seconds,
   not WebSockets. A deal carries the pickup window, the buyer's meeting point, a note
   and the two accounts.
-- Pickup spots belong to the seller, not the listing: a spot you add applies to everything you
+- Meetup locations belong to the seller, not the listing: a location you add applies to everything you
   post, and a seller keeps at most eight.
 - The pickup map is a small SVG tile renderer (`components/CampusMapView.tsx`) drawing
   OpenStreetMap tiles directly, with the place pins copied from the COMP4431 Campus
   Navigator (`lib/campus/map-data.json`). Tiles need an internet connection in the browser.
-  Clicking the map while managing pickup spots drops a new spot there, named after the
-  nearest campus place. On a listing the seller's spots are the red pins; while offering,
+  Clicking the map while managing meetup locations drops a new one there, named after the
+  nearest campus place. On a listing the seller's locations are the red pins; while offering,
   the buyer can click anywhere and their choice is stored on the deal.
 - Re-run `python tools/extract-campus-map.py` if the navigator's place data changes.
 - The site contains dummy data only. Do not upload real personal data or payment details.

@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import SellerSpotMap from "@/components/SellerSpotMap";
+import SpotManager from "@/components/SpotManager";
 import { CATEGORIES, CONDITIONS, MAX_PHOTO_BYTES } from "@/lib/constants";
 
 type Spot = { id: string; label: string; lat: number; lng: number };
@@ -22,6 +23,7 @@ export default function NewListingForm() {
   const [pending, setPending] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [spots, setSpots] = useState<Spot[] | null>(null);
+  const [showSpotManager, setShowSpotManager] = useState(false);
 
   // Pickup spots live on the seller's profile, so the form only shows them.
   useEffect(() => {
@@ -111,6 +113,52 @@ export default function NewListingForm() {
         One photo (required), a real price, and your saved pickup spots.
       </p>
 
+      <section className="mt-6 flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="text-sm font-medium">Preferred meetup locations</span>
+          <button
+            type="button"
+            onClick={() => setShowSpotManager((open) => !open)}
+            className="text-xs font-medium underline"
+          >
+            {showSpotManager ? "Done" : "Manage locations"}
+          </button>
+        </div>
+        {spots === null ? (
+          <p className="text-xs text-neutral-500">Loading your meetup locations…</p>
+        ) : spots.length > 0 ? (
+          <>
+            <p className="text-xs text-neutral-600">
+              Buyers will see these on your listing and can suggest a different campus point.
+            </p>
+            {!showSpotManager && (
+              <SellerSpotMap
+                spots={spots}
+                label="Your preferred meetup locations"
+                heightClassName="h-64"
+              />
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-neutral-600">
+            You have no preferred meetup locations yet.{" "}
+            <button
+              type="button"
+              onClick={() => setShowSpotManager(true)}
+              className="underline"
+            >
+              Add one
+            </button>{" "}
+            so buyers know where to meet you.
+          </p>
+        )}
+        {showSpotManager && spots !== null && (
+          <div className="mt-2 border-t border-neutral-100 pt-3">
+            <SpotManager initial={spots} onChange={setSpots} />
+          </div>
+        )}
+      </section>
+
       <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Title</span>
@@ -145,28 +193,6 @@ export default function NewListingForm() {
               ))}
             </select>
           </label>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="text-sm font-medium">Pickup spots</span>
-            <Link href="/me/spots" className="text-xs font-medium underline">
-              Manage spots
-            </Link>
-          </div>
-          {spots === null ? (
-            <p className="text-xs text-neutral-500">Loading your spots…</p>
-          ) : spots.length > 0 ? (
-            <p className="text-xs text-neutral-600">{spots.map((spot) => spot.label).join(" · ")}</p>
-          ) : (
-            <p className="text-xs text-neutral-600">
-              You have no pickup spots yet.{" "}
-              <Link href="/me/spots" className="underline">
-                Add one
-              </Link>{" "}
-              so buyers know where to meet you.
-            </p>
-          )}
         </div>
 
         <label className="flex flex-col gap-1">

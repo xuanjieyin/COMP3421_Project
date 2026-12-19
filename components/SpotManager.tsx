@@ -8,11 +8,22 @@ export type Spot = { id: string; label: string; lat: number; lng: number };
 
 type Draft = { lat: number; lng: number };
 
-export default function SpotManager({ initial }: { initial: Spot[] }) {
+export default function SpotManager({
+  initial,
+  onChange,
+}: {
+  initial: Spot[];
+  onChange?: (spots: Spot[]) => void;
+}) {
   const [spots, setSpots] = useState<Spot[]>(initial);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function apply(next: Spot[]) {
+    setSpots(next);
+    onChange?.(next);
+  }
 
   function choosePoint(picked: Picked) {
     setDraft({ lat: picked.lat, lng: picked.lng });
@@ -30,7 +41,7 @@ export default function SpotManager({ initial }: { initial: Spot[] }) {
     const data = await res.json().catch(() => null);
     setBusy(false);
     if (!res.ok) {
-      setError(data?.error?.message ?? "Could not save the pickup spot.");
+      setError(data?.error?.message ?? "Could not save the meetup location.");
       return null;
     }
     return data;
@@ -47,7 +58,7 @@ export default function SpotManager({ initial }: { initial: Spot[] }) {
       body: JSON.stringify({ label, lat: draft.lat, lng: draft.lng }),
     });
     if (!spot) return;
-    setSpots((previous) => [...previous, spot]);
+    apply([...spots, spot]);
     setDraft(null);
   }
 
@@ -60,16 +71,16 @@ export default function SpotManager({ initial }: { initial: Spot[] }) {
       body: JSON.stringify({ label }),
     });
     if (!spot) return;
-    setSpots((previous) => previous.map((s) => (s.id === id ? spot : s)));
+    apply(spots.map((s) => (s.id === id ? spot : s)));
   }
 
   async function removeSpot(id: string) {
     const res = await fetch(`/api/me/spots/${id}`, { method: "DELETE" });
     if (!res.ok) {
-      setError("Could not remove the pickup spot.");
+      setError("Could not remove the meetup location.");
       return;
     }
-    setSpots((previous) => previous.filter((s) => s.id !== id));
+    apply(spots.filter((s) => s.id !== id));
   }
 
   const markers: MapMarker[] = spots.map((spot) => ({
@@ -86,14 +97,14 @@ export default function SpotManager({ initial }: { initial: Spot[] }) {
         pick={draft ? { ...draft, label: draftLabel(draft) } : null}
         onPick={choosePoint}
         heightClassName="h-80"
-        hint="Click anywhere on the map to add a pickup spot"
-        label="Map for adding pickup spots"
+        hint="Click anywhere on the map to add a preferred meetup location"
+        label="Map for adding preferred meetup locations"
       />
 
       {draft ? (
         <form onSubmit={addSpot} className="flex flex-wrap items-end gap-2 rounded-lg border border-neutral-200 p-3">
           <label className="flex flex-1 flex-col gap-1">
-            <span className="text-xs font-medium text-neutral-600">Name this spot</span>
+            <span className="text-xs font-medium text-neutral-600">Name this location</span>
             <input
               name="label"
               required
@@ -120,7 +131,7 @@ export default function SpotManager({ initial }: { initial: Spot[] }) {
         </form>
       ) : (
         <p className="text-xs text-neutral-500">
-          Click the map to drop a new spot, then give it a name buyers will recognise.
+          Click the map to drop a new meetup location, then give it a name buyers will recognise.
         </p>
       )}
 
@@ -132,7 +143,7 @@ export default function SpotManager({ initial }: { initial: Spot[] }) {
 
       {spots.length === 0 ? (
         <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-sm text-neutral-600">
-          No pickup spots yet. Buyers see these on every listing you post.
+          No preferred meetup locations yet. Buyers see these on every listing you post.
         </p>
       ) : (
         <ul className="flex flex-col gap-2">

@@ -18,7 +18,7 @@ export default async function MySpotsPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Pickup spots</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Preferred meetup locations</h1>
         <p className="mt-1 text-sm text-neutral-600">
           These apply to every listing you post. Buyers see them on your listings and your profile.
         </p>

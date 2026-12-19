@@ -170,7 +170,7 @@ export default async function ListingPage({ params }: PageProps) {
               </p>
               <p className="mt-1 text-xs leading-relaxed text-neutral-600">
                 {spots.length > 0
-                  ? `${spots.length} seller-preferred pickup spot${spots.length === 1 ? "" : "s"} shown on the map below.`
+                  ? `${spots.length} preferred meetup location${spots.length === 1 ? "" : "s"} shown on the map below.`
                   : "Suggest a campus meeting point when you make an offer."}
                 {spots.length > 0 && " You can suggest a different campus point in your offer."}
               </p>
@@ -346,7 +346,7 @@ export default async function ListingPage({ params }: PageProps) {
             <div>
               <p className="text-sm font-medium">
                 {spots.length > 0
-                  ? `${listing.seller.name}'s preferred meeting spots`
+                  ? `${listing.seller.name}'s preferred meetup locations`
                   : "Pickup map"}
               </p>
               {spots.length > 0 && (
@@ -364,7 +364,7 @@ export default async function ListingPage({ params }: PageProps) {
           <SellerSpotMap
             spots={spots}
             points={buyerPoints}
-            label={`Pickup spots offered by ${listing.seller.name}`}
+            label={`Preferred meetup locations of ${listing.seller.name}`}
           />
         </section>
       )}
