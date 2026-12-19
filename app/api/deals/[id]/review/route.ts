@@ -59,7 +59,7 @@ export const POST = route(async (req, ctx: Ctx) => {
         userId: targetId,
         type: "REVIEW_RECEIVED",
         message: `${user.name} rated you ${input.rating}/5 for ${quote(deal.listing.title)}${comment}.`,
-        href: `/u/${targetId}`,
+        href: `/listings/${deal.listingId}`,
       },
     ]);
 

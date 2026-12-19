@@ -32,7 +32,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
           userId: report.listing.sellerId,
           type: "LISTING_REMOVED",
           message: `A moderator removed your listing ${quote(report.listing.title)}.`,
-          href: "/me/listings",
+          href: `/listings/${report.listingId}`,
         },
       ]);
     }

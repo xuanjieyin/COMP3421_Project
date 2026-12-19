@@ -78,7 +78,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
           userId: deal.buyerId,
           type: "OFFER_ACCEPTED",
           message: `Your offer on ${title} was accepted. Arrange the pickup with the seller.`,
-          href: "/me/deals",
+          href: `/listings/${deal.listingId}`,
         });
       } else if (action === "decline") {
         notifications.push({
@@ -92,7 +92,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
           userId: deal.buyerId,
           type: "DEAL_COMPLETED",
           message: `The deal for ${title} is complete. Rate the seller.`,
-          href: "/me/deals",
+          href: `/listings/${deal.listingId}`,
         });
       } else {
         const otherPartyId =
@@ -104,7 +104,7 @@ export const PATCH = route(async (req, ctx: Ctx) => {
           message: withdrawn
             ? `The buyer withdrew their offer on ${title}.`
             : `The deal for ${title} was cancelled.`,
-          href: "/me/deals",
+          href: `/listings/${deal.listingId}`,
         });
       }
 
