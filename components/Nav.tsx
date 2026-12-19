@@ -2,11 +2,14 @@ import { Bell } from "lucide-react";
 import Link from "next/link";
 import NavLinks from "@/components/NavLinks";
 import { getCurrentUser } from "@/lib/auth";
+import { unreadMessageCount } from "@/lib/chat";
 import { unreadNotificationCount } from "@/lib/notifications";
 
 export default async function Nav() {
   const user = await getCurrentUser();
-  const unread = user ? await unreadNotificationCount(user.id) : 0;
+  const [unread, chatUnread] = user
+    ? await Promise.all([unreadNotificationCount(user.id), unreadMessageCount(user.id)])
+    : [0, 0];
 
   return (
     <header className="border-b border-neutral-200 bg-white">
@@ -19,6 +22,7 @@ export default async function Nav() {
           signedIn={Boolean(user)}
           isModerator={user?.role === "MODERATOR"}
           unreadCount={unread}
+          chatUnreadCount={chatUnread}
         />
 
         <div className="ml-auto flex items-center gap-3 text-sm">

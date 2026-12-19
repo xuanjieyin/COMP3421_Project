@@ -64,6 +64,14 @@ export const dealAction = z.object({
   action: z.enum(["accept", "decline", "complete", "cancel"]),
 });
 
+export const conversationInput = z.object({
+  listingId: z.string().min(1),
+});
+
+export const messageInput = z.object({
+  body: z.string().trim().min(1, "Write a message.").max(1000),
+});
+
 export const reviewInput = z.object({
   rating: z.number().int().min(1).max(5),
   comment: z.string().trim().max(500).optional(),

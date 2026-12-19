@@ -54,6 +54,7 @@ enum NotificationType {
   LISTING_REMOVED
   ACCOUNT_SUSPENDED
   ACCOUNT_REINSTATED
+  MESSAGE_RECEIVED
 }
 
 model User {
@@ -74,6 +75,8 @@ model User {
   received      Review[]       @relation("Target")
   reports       Report[]       @relation("Reporter")
   notifications Notification[]
+  conversations Conversation[] @relation("ConversationBuyer")
+  messages      Message[]      @relation("MessageSender")
 }
 
 /// One row per event a user should hear about. `readAt` drives the unread badge.
@@ -123,12 +126,46 @@ model Listing {
   createdAt   DateTime      @default(now())
   expiresAt   DateTime
 
-  seller  User     @relation(fields: [sellerId], references: [id])
-  deals   Deal[]
-  reports Report[]
+  seller        User           @relation(fields: [sellerId], references: [id])
+  deals         Deal[]
+  reports       Report[]
+  conversations Conversation[]
 
   @@index([status, category])
   @@index([sellerId])
+}
+
+/// One buyer's chat with the seller about a listing. Created the first time
+/// the buyer messages the seller.
+model Conversation {
+  id        String   @id @default(cuid())
+  listingId String
+  buyerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  listing  Listing   @relation(fields: [listingId], references: [id])
+  buyer    User      @relation("ConversationBuyer", fields: [buyerId], references: [id])
+  messages Message[]
+
+  @@unique([listingId, buyerId])
+  @@index([updatedAt])
+}
+
+/// `readAt` is set when the other participant opens the conversation.
+model Message {
+  id             String    @id @default(cuid())
+  conversationId String
+  senderId       String
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+
+  @@index([conversationId, createdAt])
+  @@index([conversationId, readAt])
 }
 
 model Deal {

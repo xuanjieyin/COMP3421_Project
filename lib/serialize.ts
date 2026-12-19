@@ -1,4 +1,4 @@
-import type { Deal, Listing, PickupSpot, Review, User } from "@prisma/client";
+import type { Deal, Listing, Message, PickupSpot, Review, User } from "@prisma/client";
 
 /** User fields that are safe to return to the client. */
 export function publicUser(u: User) {
@@ -47,6 +47,16 @@ export function publicListing(
           spots: (l.seller.spots ?? []).map(publicSpot),
         }
       : null,
+  };
+}
+
+export function publicMessage(m: Message) {
+  return {
+    id: m.id,
+    senderId: m.senderId,
+    body: m.body,
+    readAt: m.readAt,
+    createdAt: m.createdAt,
   };
 }
 

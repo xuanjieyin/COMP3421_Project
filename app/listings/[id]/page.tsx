@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import DealActions from "@/components/DealActions";
 import SellerSpotMap from "@/components/SellerSpotMap";
 import ReportForm from "@/components/ReportForm";
+import StartChatButton from "@/components/StartChatButton";
 import { getCurrentUser } from "@/lib/auth";
 import { describePickup } from "@/lib/campus/place";
 import { categoryName, conditionName } from "@/lib/constants";
@@ -197,17 +198,24 @@ export default async function ListingPage({ params }: PageProps) {
             </p>
           )}
 
-          {canReserve && (
-            <div>
-              <Link
-                href={`/listings/${listing.id}/offer`}
-                className="inline-flex w-full items-center justify-center rounded-md bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 sm:w-auto"
-              >
-                Make an offer
-              </Link>
-              <p className="mt-2 text-xs text-neutral-500">
-                Propose a pickup time and campus meeting point for the seller to review.
-              </p>
+          {!isOwner && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap items-start gap-2">
+                {canReserve && (
+                  <Link
+                    href={`/listings/${listing.id}/offer`}
+                    className="inline-flex flex-1 items-center justify-center rounded-md bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 sm:flex-none"
+                  >
+                    Make an offer
+                  </Link>
+                )}
+                <StartChatButton listingId={listing.id} />
+              </div>
+              {canReserve && (
+                <p className="text-xs text-neutral-500">
+                  Propose a pickup time and campus meeting point, or message the seller first.
+                </p>
+              )}
             </div>
           )}
 

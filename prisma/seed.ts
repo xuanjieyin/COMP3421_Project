@@ -185,6 +185,47 @@ async function main() {
   }
   console.log(`  ${created} listings created, ${photoAdded} photos added to existing listings`);
 
+  // One demo conversation so the chat inbox is not empty on a fresh run.
+  if (sellers.length >= 5) {
+    const buyer = sellers[4];
+    const chatListing = await prisma.listing.findFirst({
+      where: { title: LISTINGS[1].title },
+      select: { id: true, sellerId: true },
+    });
+    if (chatListing && chatListing.sellerId !== buyer.id) {
+      const existingConversation = await prisma.conversation.findUnique({
+        where: {
+          listingId_buyerId: { listingId: chatListing.id, buyerId: buyer.id },
+        },
+        select: { id: true },
+      });
+      if (!existingConversation) {
+        await prisma.conversation.create({
+          data: {
+            listingId: chatListing.id,
+            buyerId: buyer.id,
+            messages: {
+              create: [
+                {
+                  senderId: buyer.id,
+                  body: "Hi! Is the MacBook still available? Does it come with the charger?",
+                  createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000),
+                  readAt: new Date(Date.now() - 90 * 60 * 1000),
+                },
+                {
+                  senderId: chatListing.sellerId,
+                  body: "Yes, still available. Original charger and sleeve included.",
+                  createdAt: new Date(Date.now() - 80 * 60 * 1000),
+                },
+              ],
+            },
+          },
+        });
+        console.log("  1 demo chat with 2 messages");
+      }
+    }
+  }
+
   // One completed deal + review so profiles are not empty on a fresh demo.
   const completed = await prisma.deal.findFirst({ where: { status: "COMPLETED" } });
   if (!completed && sellers.length >= 2) {

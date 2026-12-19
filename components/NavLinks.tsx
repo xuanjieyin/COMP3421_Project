@@ -5,6 +5,7 @@ import {
   Handshake,
   House,
   LogIn,
+  MessageCircle,
   Package,
   Plus,
   Shield,
@@ -14,25 +15,40 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Props = { signedIn: boolean; isModerator: boolean; unreadCount: number };
+type Props = {
+  signedIn: boolean;
+  isModerator: boolean;
+  unreadCount: number;
+  chatUnreadCount: number;
+};
 
 const linkClass = (active: boolean) =>
   active
     ? "font-medium text-neutral-900 underline decoration-red-700 decoration-2 underline-offset-4"
     : "hover:text-neutral-900";
 
-export default function NavLinks({ signedIn, isModerator, unreadCount }: Props) {
+export default function NavLinks({
+  signedIn,
+  isModerator,
+  unreadCount,
+  chatUnreadCount,
+}: Props) {
   const pathname = usePathname();
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const item = (href: string, label: string, className = "") => (
+  const item = (href: string, label: string, className = "", badgeCount = 0) => (
     <Link
       href={href}
       aria-current={isActive(href) ? "page" : undefined}
-      className={`${linkClass(isActive(href))} ${className}`}
+      className={`${linkClass(isActive(href))} ${className} inline-flex items-center gap-1`}
     >
       {label}
+      {badgeCount > 0 && (
+        <span className="rounded-full bg-red-700 px-1.5 text-[10px] font-semibold leading-4 text-white">
+          {badgeCount > 9 ? "9+" : badgeCount}
+        </span>
+      )}
     </Link>
   );
 
@@ -43,6 +59,7 @@ export default function NavLinks({ signedIn, isModerator, unreadCount }: Props) 
         {signedIn && (
           <>
             {item("/listings/new", "Sell")}
+            {item("/me/chats", "Chats", "", chatUnreadCount)}
             {item("/me/listings", "My listings")}
             {item("/me/spots", "Pickup spots")}
             {item("/me/deals", "My deals")}
@@ -59,6 +76,7 @@ export default function NavLinks({ signedIn, isModerator, unreadCount }: Props) 
           <>
             {mobileItem("/", "Browse", House)}
             {mobileItem("/listings/new", "Sell", Plus)}
+            {mobileItem("/me/chats", "Chats", MessageCircle, chatUnreadCount)}
             {mobileItem("/me/listings", "Listings", Package)}
             {mobileItem("/me/deals", "Deals", Handshake)}
             {mobileItem("/notifications", "Alerts", Bell, unreadCount)}

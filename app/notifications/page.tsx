@@ -46,7 +46,7 @@ export default async function NotificationsPage() {
           <Bell className="mx-auto h-6 w-6 text-neutral-400" aria-hidden />
           <p className="mt-2 text-sm text-neutral-600">Nothing here yet.</p>
           <p className="mt-1 text-sm text-neutral-500">
-            Offers, deal updates and ratings will show up here.
+            Offers, messages, deal updates and ratings will show up here.
           </p>
           <Link href="/" className="mt-2 inline-block text-sm font-medium underline">
             Browse listings

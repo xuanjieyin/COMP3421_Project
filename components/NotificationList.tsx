@@ -8,6 +8,7 @@ import {
   CircleX,
   Flag,
   Handshake,
+  MessageCircle,
   ShieldCheck,
   Star,
   Tag,
@@ -40,6 +41,7 @@ const ICONS: Record<string, LucideIcon> = {
   LISTING_REMOVED: Trash,
   ACCOUNT_SUSPENDED: Ban,
   ACCOUNT_REINSTATED: ShieldCheck,
+  MESSAGE_RECEIVED: MessageCircle,
 };
 
 export default function NotificationList({

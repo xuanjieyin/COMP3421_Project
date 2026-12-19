@@ -26,8 +26,11 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - The seller marks the deal completed or either side cancels it.
 - My deals shows each deal's pickup window, meeting point and the seller's spots on the map.
 - After a deal is completed, both sides can rate each other once. The average score is shown on the listing and on the profile page.
-- An in-app notification lands when someone offers on your listing, accepts or declines
-  your offer, completes or cancels a deal, rates you, or when a moderator acts on your
+- Message a seller from any listing to start a chat. Chats live under Chats in the
+  header with an unread badge, show the listing and the other party, and refresh every
+  few seconds while open. Opening a conversation marks the other side's messages read.
+- An in-app notification lands when someone offers on your listing, messages you, accepts
+  or declines your offer, completes or cancels a deal, rates you, or when a moderator acts on your
   account or listing. Moderators are notified of new reports. The bell in the header
   shows the unread count; `/notifications` lists everything and can mark it all read.
 - A student moderator can read reports, remove a listing and suspend an account.
@@ -134,12 +137,13 @@ app/
   api/listings/     list, create, read, update, withdraw, photo, reserve
   api/me/spots/     the seller's pickup spots
   api/deals/        accept, decline, complete, cancel, review
+  api/chats/        start a chat, list messages, send, mark read
   api/reports/      report a listing
   api/mod/          moderator queue and account suspension
   api/notifications/ unread list actions: mark one or all as read
   page.tsx          browse and search
   listings/         listing detail, make an offer, create, edit
-  me/               my listings, my deals, my pickup spots
+  me/               my listings, my chats, my deals, my pickup spots
   mod/              moderation queue
   notifications/    every notification for the signed-in user
   u/[id]/           public profile, live listings and pickup spots
@@ -147,6 +151,7 @@ components/         navigation, cards, the campus map and the client-side forms
 lib/
   auth.ts           password hashing and the session cookie
   campus/           place pins extracted from the COMP4431 Campus Navigator
+  chat.ts           conversation access, inbox listing and unread message counts
   deals.ts          deal state machine and who may do what
   listings.ts       search filters, shared by the page and the API
   schemas.ts        input validation with zod
@@ -154,8 +159,8 @@ lib/
   dates.ts          expiry and "listed 2 d ago" helpers
   notifications.ts  notification rows written alongside deal, review and moderation events
 prisma/
-  schema.prisma     seven tables
-  migrations/       multiple pending offers, seller pickup spots, deal meeting points, notifications
+  schema.prisma     nine tables
+  migrations/       multiple pending offers, seller pickup spots, deal meeting points, notifications, chat
   seed.ts           demo data
   demo-photos/      PNG photos for the demo listings (credits in CREDITS.md)
 tools/
@@ -166,8 +171,9 @@ tools/
 
 - One photo per listing, maximum 2 MB, stored in the database.
 - Expiry is evaluated when a listing is read; there is no scheduled job.
-- There is no in-app chat. A deal carries the pickup window, the buyer's meeting point,
-  a note and the two accounts.
+- Chat is text-only (no photo attachments) and updates by polling every few seconds,
+  not WebSockets. A deal carries the pickup window, the buyer's meeting point, a note
+  and the two accounts.
 - Pickup spots belong to the seller, not the listing: a spot you add applies to everything you
   post, and a seller keeps at most eight.
 - The pickup map is a small SVG tile renderer (`components/CampusMapView.tsx`) drawing
