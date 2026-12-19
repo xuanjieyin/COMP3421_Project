@@ -5,6 +5,7 @@ import { assertCanAct, listingStatusFor, nextStatus } from "@/lib/deals";
 import { prisma } from "@/lib/db";
 import { isExpired } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
+import { lockListingForUpdate } from "@/lib/locks";
 import { type NewNotification, notify, quote } from "@/lib/notifications";
 import { dealAction } from "@/lib/schemas";
 import { publicDeal } from "@/lib/serialize";
@@ -16,28 +17,68 @@ export const PATCH = route(async (req, ctx: Ctx) => {
   const user = await requireUser();
   const { action } = dealAction.parse(await readJson(req));
 
-  const deal = await prisma.deal.findUnique({
+  const existing = await prisma.deal.findUnique({
     where: { id },
-    include: { listing: true },
+    include: { listing: { select: { id: true, sellerId: true } } },
   });
-  if (!deal) throw new HttpError(404, "NOT_FOUND", "That deal does not exist.");
-
-  assertCanAct(deal, action, user, deal.listing.sellerId);
-  const to = nextStatus(action, deal.status);
-
-  const expired = isExpired(deal.listing.expiresAt);
-  if (action === "accept" && (deal.listing.status !== "AVAILABLE" || expired)) {
-    throw new HttpError(409, "NOT_AVAILABLE", "This listing is no longer available.");
-  }
-
-  const nextListingStatus = listingStatusFor(action);
+  if (!existing) throw new HttpError(404, "NOT_FOUND", "That deal does not exist.");
+  assertCanAct(existing, action, user, existing.listing.sellerId);
 
   try {
+    let conversationId: string | undefined;
     const updated = await prisma.$transaction(async (tx) => {
-      const title = quote(deal.listing.title);
+      const listing = await lockListingForUpdate(tx, existing.listingId);
+      if (!listing) {
+        throw new HttpError(404, "NOT_FOUND", "That listing does not exist.");
+      }
+
+      const deal = await tx.deal.findUnique({ where: { id } });
+      if (!deal) throw new HttpError(404, "NOT_FOUND", "That deal does not exist.");
+      assertCanAct(deal, action, user, listing.sellerId);
+
+      const to = nextStatus(action, deal.status);
+      const expired = isExpired(listing.expiresAt);
+
+      if (action === "accept" && (listing.status !== "AVAILABLE" || expired)) {
+        throw new HttpError(409, "NOT_AVAILABLE", "This listing is no longer available.");
+      }
+      if (
+        action === "complete" &&
+        listing.status !== "RESERVED"
+      ) {
+        throw new HttpError(409, "BAD_STATE", "This listing is no longer reserved.");
+      }
+
+      const transitioned = await tx.deal.updateMany({
+        where: { id, status: deal.status },
+        data: { status: to },
+      });
+      if (transitioned.count !== 1) {
+        throw new HttpError(409, "BAD_STATE", "That deal just changed. Refresh and try again.");
+      }
+
+      const title = quote(listing.title);
       const notifications: NewNotification[] = [];
 
-      // Accepting one offer closes the rest, like choosing a winner on Carousell.
+      const conversation =
+        action === "accept"
+          ? await tx.conversation.upsert({
+              where: {
+                listingId_buyerId: { listingId: deal.listingId, buyerId: deal.buyerId },
+              },
+              create: { listingId: deal.listingId, buyerId: deal.buyerId },
+              update: {},
+              select: { id: true },
+            })
+          : await tx.conversation.findUnique({
+              where: {
+                listingId_buyerId: { listingId: deal.listingId, buyerId: deal.buyerId },
+              },
+              select: { id: true },
+            });
+      conversationId = conversation?.id;
+      const chatHref = conversationId ? `/me/chats/${conversationId}` : `/listings/${deal.listingId}`;
+
       if (action === "accept") {
         const losingOffers = await tx.deal.findMany({
           where: { listingId: deal.listingId, id: { not: id }, status: "PENDING" },
@@ -59,17 +100,27 @@ export const PATCH = route(async (req, ctx: Ctx) => {
         );
       }
 
-      const next = await tx.deal.update({ where: { id }, data: { status: to } });
-
-      if (nextListingStatus) {
+      const nextListingStatus = listingStatusFor(action, deal.status);
+      if (nextListingStatus === "RESERVED") {
+        const moved = await tx.listing.updateMany({
+          where: { id: listing.id, status: "AVAILABLE" },
+          data: { status: "RESERVED" },
+        });
+        if (moved.count !== 1) {
+          throw new HttpError(409, "NOT_AVAILABLE", "This listing is no longer available.");
+        }
+      } else if (nextListingStatus === "SOLD") {
+        const moved = await tx.listing.updateMany({
+          where: { id: listing.id, status: "RESERVED" },
+          data: { status: "SOLD" },
+        });
+        if (moved.count !== 1) {
+          throw new HttpError(409, "BAD_STATE", "This listing is no longer reserved.");
+        }
+      } else if (nextListingStatus === "AVAILABLE" && listing.status === "RESERVED") {
         await tx.listing.update({
-          where: { id: deal.listingId },
-          data: {
-            status:
-              nextListingStatus === "AVAILABLE" && expired
-                ? "EXPIRED"
-                : nextListingStatus,
-          },
+          where: { id: listing.id },
+          data: { status: expired ? "EXPIRED" : "AVAILABLE" },
         });
       }
 
@@ -77,26 +128,26 @@ export const PATCH = route(async (req, ctx: Ctx) => {
         notifications.push({
           userId: deal.buyerId,
           type: "OFFER_ACCEPTED",
-          message: `Your offer on ${title} was accepted. Arrange the pickup with the seller.`,
-          href: `/listings/${deal.listingId}`,
+          message: `Your offer on ${title} was accepted. Arrange the pickup with the seller in chat.`,
+          href: chatHref,
         });
       } else if (action === "decline") {
         notifications.push({
           userId: deal.buyerId,
           type: "OFFER_DECLINED",
           message: `Your offer on ${title} was declined.`,
-          href: `/listings/${deal.listingId}`,
+          href: chatHref,
         });
       } else if (action === "complete") {
         notifications.push({
           userId: deal.buyerId,
           type: "DEAL_COMPLETED",
           message: `The deal for ${title} is complete. Rate the seller.`,
-          href: `/listings/${deal.listingId}`,
+          href: chatHref,
         });
       } else {
         const otherPartyId =
-          user.id === deal.listing.sellerId ? deal.buyerId : deal.listing.sellerId;
+          user.id === listing.sellerId ? deal.buyerId : listing.sellerId;
         const withdrawn = user.id === deal.buyerId && deal.status === "PENDING";
         notifications.push({
           userId: otherPartyId,
@@ -104,18 +155,17 @@ export const PATCH = route(async (req, ctx: Ctx) => {
           message: withdrawn
             ? `The buyer withdrew their offer on ${title}.`
             : `The deal for ${title} was cancelled.`,
-          href: `/listings/${deal.listingId}`,
+          href: chatHref,
         });
       }
 
       await notify(tx, notifications);
 
-      return next;
+      return tx.deal.findUniqueOrThrow({ where: { id } });
     });
 
-    return NextResponse.json(publicDeal(updated));
+    return NextResponse.json({ ...publicDeal(updated), conversationId });
   } catch (err) {
-    // unique index deal_one_accepted_per_listing
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new HttpError(
         409,

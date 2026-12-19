@@ -39,6 +39,7 @@ test("buyer and seller can chat about a listing, with replies arriving live", as
   await buyer.goto(listingPath);
   await buyer.getByRole("button", { name: "Message seller" }).click();
   await expect(buyer).toHaveURL(/\/me\/chats\/[^/]+$/);
+  const buyerChatUrl = buyer.url();
 
   await buyer.getByLabel("Message").fill("Hi, is this lamp still available?");
   await buyer.getByRole("button", { name: "Send" }).click();
@@ -56,6 +57,37 @@ test("buyer and seller can chat about a listing, with replies arriving live", as
   await expect(buyer.getByText("Yes, you can pick it up tomorrow.")).toBeVisible({
     timeout: 15_000,
   });
+
+  // Buyer offers, then the seller accepts, completes and rates from the chat.
+  await buyer.goto(listingPath);
+  await buyer.getByRole("link", { name: "Make an offer" }).click();
+  await buyer
+    .getByRole("region", { name: "Pick a meeting point for your offer" })
+    .click({ position: { x: 130, y: 110 } });
+  const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const end = new Date(Date.now() + 26 * 60 * 60 * 1000);
+  const iso = (d: Date) => d.toISOString().slice(0, 16);
+  await buyer.getByLabel("From").fill(iso(start));
+  await buyer.getByRole("textbox", { name: "To" }).fill(iso(end));
+  await buyer.getByRole("button", { name: "Send request" }).click();
+  await expect(buyer.getByText("Your offer is pending")).toBeVisible();
+
+  await seller.reload();
+  await expect(seller.getByText("pending")).toBeVisible();
+  await seller.getByRole("button", { name: "Accept" }).click();
+  await expect(seller.getByText("accepted")).toBeVisible();
+
+  await seller.getByRole("button", { name: "Mark completed" }).click();
+  await expect(seller.getByText("completed")).toBeVisible();
+  await seller.getByLabel("Rating").selectOption("5");
+  await seller.getByRole("button", { name: "Rate" }).click();
+  await expect(seller.getByText("You already rated this deal.")).toBeVisible();
+
+  await buyer.goto(buyerChatUrl);
+  await expect(buyer.getByText("completed")).toBeVisible();
+  await buyer.getByLabel("Rating").selectOption("5");
+  await buyer.getByRole("button", { name: "Rate" }).click();
+  await expect(buyer.getByText("You already rated this deal.")).toBeVisible();
 
   await sellerContext.close();
   await buyerContext.close();

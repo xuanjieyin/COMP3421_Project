@@ -20,6 +20,7 @@ export default async function EditListingPage({ params }: PageProps) {
       price: true,
       category: true,
       condition: true,
+      status: true,
       photoType: true,
     },
   });
@@ -28,6 +29,9 @@ export default async function EditListingPage({ params }: PageProps) {
   const viewer = await getCurrentUser();
   if (!viewer) redirect(`/login?next=/listings/${id}/edit`);
   if (viewer.id !== listing.sellerId) redirect(`/listings/${id}`);
+  if (listing.status !== "AVAILABLE" && listing.status !== "EXPIRED") {
+    redirect(`/listings/${id}`);
+  }
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">

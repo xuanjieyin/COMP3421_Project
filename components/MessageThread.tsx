@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import ReportForm from "@/components/ReportForm";
 import { timeAgo } from "@/lib/dates";
 
 export type ChatMessage = {
@@ -112,7 +113,10 @@ export default function MessageThread({
           messages.map((m) => {
             const mine = m.senderId === currentUserId;
             return (
-              <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+              <div
+                key={m.id}
+                className={`flex flex-col gap-1 ${mine ? "items-end" : "items-start"}`}
+              >
                 <div
                   className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${
                     mine
@@ -130,6 +134,12 @@ export default function MessageThread({
                     {mine && m.readAt ? " · Read" : ""}
                   </p>
                 </div>
+                {!mine && (
+                  <details className="text-[11px] text-neutral-500">
+                    <summary className="cursor-pointer">Report</summary>
+                    <ReportForm target={{ type: "message", id: m.id }} />
+                  </details>
+                )}
               </div>
             );
           })

@@ -3,7 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function ModActions({ reportId }: { reportId: string }) {
+const REMOVE_LABEL = {
+  listing: "Remove listing",
+  user: "Suspend user",
+  message: "Remove message",
+} as const;
+
+export default function ModActions({
+  reportId,
+  target,
+}: {
+  reportId: string;
+  target: keyof typeof REMOVE_LABEL;
+}) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -34,7 +46,7 @@ export default function ModActions({ reportId }: { reportId: string }) {
           disabled={busy !== null}
           className="rounded-md bg-red-700 px-3 py-1.5 text-sm text-white hover:bg-red-800 disabled:opacity-60"
         >
-          {busy === "remove" ? "…" : "Remove listing"}
+          {busy === "remove" ? "…" : REMOVE_LABEL[target]}
         </button>
         <button
           type="button"

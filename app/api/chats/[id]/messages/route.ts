@@ -15,7 +15,7 @@ export const GET = route(async (_req, ctx: Ctx) => {
   await conversationForUser(id, user.id);
 
   const messages = await prisma.message.findMany({
-    where: { conversationId: id },
+    where: { conversationId: id, removedAt: null },
     orderBy: { createdAt: "asc" },
     take: 200,
   });

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ListingCard from "@/components/ListingCard";
+import ReportForm from "@/components/ReportForm";
 import SellerSpotMap from "@/components/SellerSpotMap";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -54,6 +55,12 @@ export default async function ProfilePage({ params }: PageProps) {
           {" · "}
           {user._count.listings} listing{user._count.listings === 1 ? "" : "s"}
         </p>
+        {viewer.id !== user.id && (
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer text-neutral-600">Report this user</summary>
+            <ReportForm target={{ type: "user", id: user.id }} />
+          </details>
+        )}
       </div>
 
       <section>

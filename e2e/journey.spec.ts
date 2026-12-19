@@ -64,6 +64,8 @@ test("a student can sell, another can offer, and rating unlocks after completion
   await seller.goto(listingPath);
   await expect(seller.getByText("1 pending")).toBeVisible();
   await seller.getByRole("button", { name: "Accept" }).click();
+  await expect(seller).toHaveURL(/\/me\/chats\/[^/]+$/);
+  await seller.goto(listingPath);
   await expect(seller.getByText("Accepted — Journey Buyer")).toBeVisible();
 
   await seller.getByRole("button", { name: "Mark completed" }).click();
@@ -80,7 +82,23 @@ test("a student can sell, another can offer, and rating unlocks after completion
 
   // 5. the score shows on the listing
   await buyer.goto(listingPath);
-  await expect(buyer.getByText(/5\.0 ★ from 1 rating/)).toBeVisible();
+  await expect(buyer.getByText(/5\.0 from 1 rating/)).toBeVisible();
+
+  await seller.goto(listingPath);
+  await expect(seller.getByRole("link", { name: "Edit this listing" })).toHaveCount(0);
+  const listingId = listingPath.split("/").pop();
+  const editRes = await seller.request.patch(`/api/listings/${listingId}`, {
+    data: { title: "Changed after sale" },
+  });
+  expect(editRes.status()).toBe(409);
+  const deleteRes = await seller.request.delete(`/api/listings/${listingId}`);
+  expect(deleteRes.status()).toBe(409);
+
+  // 6. the seller can also rate the buyer
+  await seller.goto("/me/deals");
+  await seller.getByLabel("Rating").selectOption("4");
+  await seller.getByRole("button", { name: "Rate" }).click();
+  await expect(seller.getByText("You already rated this deal.")).toBeVisible();
 
   await sellerContext.close();
   await buyerContext.close();

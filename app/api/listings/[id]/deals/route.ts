@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { daysFromNow, isExpired, minutesAgo } from "@/lib/dates";
 import { HttpError, readJson, route } from "@/lib/http";
+import { lockListingForShare } from "@/lib/locks";
 import { notify, quote } from "@/lib/notifications";
 import { dealInput } from "@/lib/schemas";
 import { publicDeal } from "@/lib/serialize";
@@ -42,22 +43,29 @@ export const POST = route(async (req, ctx: Ctx) => {
     throw new HttpError(400, "BAD_WINDOW", "Pick a window within two weeks.");
   }
 
-  // Several buyers may offer on the same listing, but each buyer keeps at most
-  // one open offer at a time. The unique index also enforces this.
-  const open = await prisma.deal.findFirst({
-    where: { listingId: id, buyerId: user.id, status: "PENDING" },
-    select: { id: true },
-  });
-  if (open) {
-    throw new HttpError(
-      409,
-      "ALREADY_OFFERED",
-      "You already have a pending offer on this listing.",
-    );
-  }
-
   try {
     const deal = await prisma.$transaction(async (tx) => {
+      const locked = await lockListingForShare(tx, id);
+      if (!locked) throw new HttpError(404, "NOT_FOUND", "That listing does not exist.");
+      if (locked.sellerId === user.id) {
+        throw new HttpError(403, "OWN_LISTING", "You cannot reserve your own listing.");
+      }
+      if (locked.status !== "AVAILABLE" || isExpired(locked.expiresAt)) {
+        throw new HttpError(409, "NOT_AVAILABLE", "This listing is no longer available.");
+      }
+
+      const open = await tx.deal.findFirst({
+        where: { listingId: id, buyerId: user.id, status: "PENDING" },
+        select: { id: true },
+      });
+      if (open) {
+        throw new HttpError(
+          409,
+          "ALREADY_OFFERED",
+          "You already have a pending offer on this listing.",
+        );
+      }
+
       const created = await tx.deal.create({
         data: {
           listingId: id,
@@ -72,10 +80,10 @@ export const POST = route(async (req, ctx: Ctx) => {
 
       await notify(tx, [
         {
-          userId: listing.sellerId,
+          userId: locked.sellerId,
           type: "OFFER_RECEIVED",
-          message: `${user.name} wants to buy ${quote(listing.title)}. Review the pickup window they proposed.`,
-          href: `/listings/${listing.id}`,
+          message: `${user.name} wants to buy ${quote(locked.title)}. Review the pickup window they proposed.`,
+          href: `/listings/${locked.id}`,
         },
       ]);
 

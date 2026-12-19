@@ -13,6 +13,17 @@ export const GET = route(async (req) => {
     take: 100,
     include: {
       listing: { select: { id: true, title: true, price: true, status: true, sellerId: true } },
+      targetUser: { select: { id: true, name: true, email: true, suspendedAt: true } },
+      message: {
+        select: {
+          id: true,
+          body: true,
+          sender: { select: { id: true, name: true } },
+          conversation: {
+            select: { id: true, listing: { select: { id: true, title: true } } },
+          },
+        },
+      },
       reporter: { select: { id: true, name: true } },
     },
   });

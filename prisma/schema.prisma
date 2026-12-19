@@ -52,6 +52,7 @@ enum NotificationType {
   REVIEW_RECEIVED
   REPORT_RECEIVED
   LISTING_REMOVED
+  MESSAGE_REMOVED
   ACCOUNT_SUSPENDED
   ACCOUNT_REINSTATED
   MESSAGE_RECEIVED
@@ -74,6 +75,7 @@ model User {
   written       Review[]       @relation("Author")
   received      Review[]       @relation("Target")
   reports       Report[]       @relation("Reporter")
+  targetReports Report[]       @relation("ReportTarget")
   notifications Notification[]
   conversations Conversation[] @relation("ConversationBuyer")
   messages      Message[]      @relation("MessageSender")
@@ -159,10 +161,12 @@ model Message {
   senderId       String
   body           String
   readAt         DateTime?
+  removedAt      DateTime?
   createdAt      DateTime  @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+  reports      Report[]
 
   @@index([conversationId, createdAt])
   @@index([conversationId, readAt])
@@ -181,9 +185,9 @@ model Deal {
   status      DealStatus @default(PENDING)
   createdAt   DateTime   @default(now())
 
-  listing Listing @relation(fields: [listingId], references: [id])
-  buyer   User    @relation("Buyer", fields: [buyerId], references: [id])
-  review  Review?
+  listing Listing  @relation(fields: [listingId], references: [id])
+  buyer   User     @relation("Buyer", fields: [buyerId], references: [id])
+  reviews Review[]
 
   @@index([listingId, status])
   @@index([buyerId])
@@ -191,7 +195,7 @@ model Deal {
 
 model Review {
   id        String   @id @default(cuid())
-  dealId    String   @unique
+  dealId    String
   authorId  String
   targetId  String
   rating    Int
@@ -202,19 +206,24 @@ model Review {
   author User @relation("Author", fields: [authorId], references: [id])
   target User @relation("Target", fields: [targetId], references: [id])
 
+  @@unique([dealId, authorId])
   @@index([targetId])
 }
 
 model Report {
-  id         String       @id @default(cuid())
-  listingId  String
-  reporterId String
-  reason     String
-  status     ReportStatus @default(OPEN)
-  createdAt  DateTime     @default(now())
+  id           String       @id @default(cuid())
+  listingId    String?
+  targetUserId String?
+  messageId    String?
+  reporterId   String
+  reason       String
+  status       ReportStatus @default(OPEN)
+  createdAt    DateTime     @default(now())
 
-  listing  Listing @relation(fields: [listingId], references: [id])
-  reporter User    @relation("Reporter", fields: [reporterId], references: [id])
+  listing    Listing? @relation(fields: [listingId], references: [id])
+  targetUser User?    @relation("ReportTarget", fields: [targetUserId], references: [id])
+  message    Message? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  reporter   User     @relation("Reporter", fields: [reporterId], references: [id])
 
   @@index([status])
 }

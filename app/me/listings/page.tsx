@@ -55,9 +55,11 @@ export default async function MyListingsPage() {
                 <span className="text-xs text-neutral-500">
                   {conditionName(listing.condition)}
                 </span>
-                <Link href={`/listings/${listing.id}/edit`} className="text-xs font-medium underline">
-                  Edit
-                </Link>
+                {(listing.status === "AVAILABLE" || listing.status === "EXPIRED") && (
+                  <Link href={`/listings/${listing.id}/edit`} className="text-xs font-medium underline">
+                    Edit
+                  </Link>
+                )}
               </div>
 
               {listing.deals.some((d) => d.status === "PENDING") ? (

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
 import {
   SESSION_COOKIE,
@@ -19,13 +20,21 @@ export const POST = route(async (req) => {
     throw new HttpError(409, "EMAIL_TAKEN", "That email is already registered.");
   }
 
-  const user = await prisma.user.create({
-    data: {
-      email,
-      name: data.name,
-      passwordHash: await hashPassword(data.password),
-    },
-  });
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: {
+        email,
+        name: data.name,
+        passwordHash: await hashPassword(data.password),
+      },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      throw new HttpError(409, "EMAIL_TAKEN", "That email is already registered.");
+    }
+    throw err;
+  }
 
   const res = NextResponse.json(publicUser(user), { status: 201 });
   res.cookies.set(

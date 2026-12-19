@@ -25,15 +25,19 @@ Group members: YIN Xuanjie (23108366D) and KWAN Kai Man (23118556D).
 - A listing has at most one accepted deal at a time.
 - The seller marks the deal completed or either side cancels it.
 - My deals shows each deal's pickup window, meeting point and the seller's spots on the map.
-- After a deal is completed, both sides can rate each other once. The average score is shown on the listing and on the profile page.
+- After a deal is completed, both sides can rate each other once. The average score is shown on the listing, in chat and on the profile page.
 - Message a seller from any listing to start a chat. Chats live under Chats in the
   header with an unread badge, show the listing and the other party, and refresh every
   few seconds while open. Opening a conversation marks the other side's messages read.
+  The seller can also accept or decline the buyer's offer, complete the deal and both
+  sides can rate each other from the chat; accepting an offer opens the chat.
 - An in-app notification lands when someone offers on your listing, messages you, accepts
   or declines your offer, completes or cancels a deal, rates you, or when a moderator acts on your
   account or listing. Moderators are notified of new reports. The bell in the header
   shows the unread count; `/notifications` lists everything and can mark it all read.
-- A student moderator can read reports, remove a listing and suspend an account.
+- Report a listing from its page, a buyer or seller from an offer or profile, a chat
+  participant from a chat, or an individual message from the conversation. A student
+  moderator can read reports and remove a listing, remove a message or suspend an account.
 
 ## Requirements
 
@@ -138,7 +142,7 @@ app/
   api/me/spots/     the seller's preferred meetup locations
   api/deals/        accept, decline, complete, cancel, review
   api/chats/        start a chat, list messages, send, mark read
-  api/reports/      report a listing
+  api/reports/      report a listing, user or message
   api/mod/          moderator queue and account suspension
   api/notifications/ unread list actions: mark one or all as read
   page.tsx          browse and search

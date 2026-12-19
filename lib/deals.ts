@@ -44,16 +44,13 @@ export function nextStatus(action: DealAction, current: DealStatus): DealStatus 
   return rule.to;
 }
 
-/**
- * How the listing itself changes. A decline only closes that one offer, so the
- * listing is left untouched and its other offers stay open.
- */
 export function listingStatusFor(
   action: DealAction,
+  currentDealStatus: DealStatus,
 ): "RESERVED" | "SOLD" | "AVAILABLE" | null {
   if (action === "accept") return "RESERVED";
   if (action === "complete") return "SOLD";
-  if (action === "cancel") return "AVAILABLE";
+  if (action === "cancel" && currentDealStatus === "ACCEPTED") return "AVAILABLE";
   return null;
 }
 

@@ -36,13 +36,15 @@ export const GET = route(async (req) => {
           },
         },
       },
-      review: { select: { id: true, rating: true } },
+      reviews: { select: { id: true, authorId: true, rating: true } },
       buyer: { select: { id: true, name: true, score: true } },
     },
   });
 
   return NextResponse.json({
-    deals: deals.map((d) => ({
+    deals: deals.map((d) => {
+      const myReview = d.reviews.find((review) => review.authorId === user.id);
+      return {
       id: d.id,
       status: d.status,
       windowStart: d.windowStart,
@@ -52,8 +54,8 @@ export const GET = route(async (req) => {
       pickupLng: d.pickupLng,
       pickupLabel:
         d.pickupLat !== null && d.pickupLng !== null ? describePickup(d.pickupLat, d.pickupLng) : null,
-      reviewed: Boolean(d.review),
-      myReviewRating: d.review?.rating ?? null,
+      reviewed: Boolean(myReview),
+      myReviewRating: myReview?.rating ?? null,
       listing: {
         id: d.listing.id,
         title: d.listing.title,
@@ -69,6 +71,7 @@ export const GET = route(async (req) => {
       })),
       buyer: d.buyer,
       iAmSeller: d.listing.sellerId === user.id,
-    })),
+      };
+    }),
   });
 });

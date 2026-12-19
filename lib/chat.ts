@@ -59,6 +59,7 @@ export async function listConversationsForUser(userId: string) {
       },
       buyer: { select: { id: true, name: true } },
       messages: {
+        where: { removedAt: null },
         orderBy: { createdAt: "desc" },
         take: 1,
         select: { id: true, senderId: true, body: true, createdAt: true },
@@ -74,6 +75,7 @@ export async function listConversationsForUser(userId: string) {
       conversationId: { in: conversations.map((c) => c.id) },
       senderId: { not: userId },
       readAt: null,
+      removedAt: null,
     },
     _count: { _all: true },
   });
@@ -96,6 +98,7 @@ export function unreadMessageCount(userId: string): Promise<number> {
   return prisma.message.count({
     where: {
       readAt: null,
+      removedAt: null,
       senderId: { not: userId },
       conversation: {
         OR: [{ buyerId: userId }, { listing: { sellerId: userId } }],

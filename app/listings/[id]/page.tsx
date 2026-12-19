@@ -81,6 +81,21 @@ export default async function ListingPage({ params }: PageProps) {
       : null;
   const hasOpenOffer = myDeal?.status === "PENDING" || myDeal?.status === "ACCEPTED";
 
+  const myChat = !isOwner
+    ? await prisma.conversation.findUnique({
+        where: { listingId_buyerId: { listingId: id, buyerId: viewer.id } },
+        select: { id: true },
+      })
+    : null;
+  const acceptedChat = acceptedDeal
+    ? await prisma.conversation.findUnique({
+        where: {
+          listingId_buyerId: { listingId: id, buyerId: acceptedDeal.buyerId },
+        },
+        select: { id: true },
+      })
+    : null;
+
   const canReserve =
     Boolean(viewer) &&
     !isOwner &&
@@ -131,7 +146,7 @@ export default async function ListingPage({ params }: PageProps) {
             <p className="mt-2 text-sm text-neutral-600">
               {categoryName(listing.category)} · {conditionName(listing.condition)}
             </p>
-            {isOwner && (
+            {isOwner && (listing.status === "AVAILABLE" || listing.status === "EXPIRED") && (
               <Link
                 href={`/listings/${listing.id}/edit`}
                 className="mt-2 inline-block text-sm font-medium underline"
@@ -163,6 +178,11 @@ export default async function ListingPage({ params }: PageProps) {
                 "New seller · no ratings yet"
               )}
             </p>
+            {!isOwner && (
+              <div className="mt-3">
+                <StartChatButton listingId={listing.id} conversationId={myChat?.id} />
+              </div>
+            )}
             <div className="mt-3 border-t border-neutral-100 pt-3">
               <p className="inline-flex items-center gap-1 font-medium">
                 <MapPin className="h-4 w-4 text-neutral-500" aria-hidden />
@@ -198,24 +218,17 @@ export default async function ListingPage({ params }: PageProps) {
             </p>
           )}
 
-          {!isOwner && (
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-wrap items-start gap-2">
-                {canReserve && (
-                  <Link
-                    href={`/listings/${listing.id}/offer`}
-                    className="inline-flex flex-1 items-center justify-center rounded-md bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 sm:flex-none"
-                  >
-                    Make an offer
-                  </Link>
-                )}
-                <StartChatButton listingId={listing.id} />
-              </div>
-              {canReserve && (
-                <p className="text-xs text-neutral-500">
-                  Propose a pickup time and campus meeting point, or message the seller first.
-                </p>
-              )}
+          {canReserve && (
+            <div>
+              <Link
+                href={`/listings/${listing.id}/offer`}
+                className="inline-flex w-full items-center justify-center rounded-md bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800 sm:w-auto"
+              >
+                Make an offer
+              </Link>
+              <p className="mt-2 text-xs text-neutral-500">
+                Propose a pickup time and campus meeting point, or message the seller first.
+              </p>
             </div>
           )}
 
@@ -249,14 +262,26 @@ export default async function ListingPage({ params }: PageProps) {
               )}
               {myDeal.note && <p className="mt-1 text-xs text-neutral-600">“{myDeal.note}”</p>}
               {(myDeal.status === "ACCEPTED" || myDeal.status === "PENDING") && (
-                <div className="mt-3">
+                <div className="mt-3 flex flex-wrap items-start gap-2">
                   <DealActions
                     dealId={myDeal.id}
                     actions={["cancel"]}
                     labels={myDeal.status === "PENDING" ? { cancel: "Cancel offer" } : undefined}
                   />
+                  {myChat && (
+                    <Link
+                      href={`/me/chats/${myChat.id}`}
+                      className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-50"
+                    >
+                      Open chat
+                    </Link>
+                  )}
                 </div>
               )}
+              <details className="mt-3 text-xs text-neutral-600">
+                <summary className="cursor-pointer">Report this seller</summary>
+                <ReportForm target={{ type: "user", id: listing.sellerId }} />
+              </details>
             </div>
           )}
 
@@ -305,8 +330,16 @@ export default async function ListingPage({ params }: PageProps) {
                         <p className="mt-1 text-xs text-neutral-600">“{offer.note}”</p>
                       )}
                       <div className="mt-2">
-                        <DealActions dealId={offer.id} actions={["accept", "decline"]} />
+                        <DealActions
+                          dealId={offer.id}
+                          actions={["accept", "decline"]}
+                          goToChatOnAccept
+                        />
                       </div>
+                      <details className="mt-2 text-xs text-neutral-600">
+                        <summary className="cursor-pointer">Report this buyer</summary>
+                        <ReportForm target={{ type: "user", id: offer.buyer.id }} />
+                      </details>
                     </li>
                   ))}
                 </ul>
@@ -323,9 +356,21 @@ export default async function ListingPage({ params }: PageProps) {
                   {acceptedDeal.note && (
                     <p className="mt-1 text-xs text-blue-900/80">“{acceptedDeal.note}”</p>
                   )}
-                  <div className="mt-2">
+                  <div className="mt-2 flex flex-wrap items-start gap-2">
                     <DealActions dealId={acceptedDeal.id} actions={["complete", "cancel"]} />
+                    {acceptedChat && (
+                      <Link
+                        href={`/me/chats/${acceptedChat.id}`}
+                        className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-sm hover:bg-neutral-50"
+                      >
+                        Chat with {acceptedDeal.buyer.name}
+                      </Link>
+                    )}
                   </div>
+                  <details className="mt-2 text-xs text-blue-900/80">
+                    <summary className="cursor-pointer">Report this buyer</summary>
+                    <ReportForm target={{ type: "user", id: acceptedDeal.buyer.id }} />
+                  </details>
                 </div>
               )}
             </div>
@@ -334,7 +379,7 @@ export default async function ListingPage({ params }: PageProps) {
           {viewer && !isOwner && (
             <details className="rounded-lg border border-neutral-200 p-4 text-sm">
               <summary className="cursor-pointer font-medium">Report this listing</summary>
-              <ReportForm listingId={listing.id} />
+              <ReportForm target={{ type: "listing", id: listing.id }} />
             </details>
           )}
         </div>

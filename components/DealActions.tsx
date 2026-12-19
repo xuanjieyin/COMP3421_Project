@@ -16,10 +16,12 @@ export default function DealActions({
   dealId,
   actions,
   labels,
+  goToChatOnAccept = false,
 }: {
   dealId: string;
   actions: Action[];
   labels?: Partial<Record<Action, string>>;
+  goToChatOnAccept?: boolean;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,10 @@ export default function DealActions({
     setBusy(null);
     if (!res.ok) {
       setError(data?.error?.message ?? "That did not work.");
+      return;
+    }
+    if (goToChatOnAccept && action === "accept" && data?.conversationId) {
+      router.push(`/me/chats/${data.conversationId}`);
       return;
     }
     router.refresh();

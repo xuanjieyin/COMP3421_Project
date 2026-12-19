@@ -60,7 +60,7 @@ export function publicMessage(m: Message) {
   };
 }
 
-export function publicDeal(d: Deal & { review?: Review | null }) {
+export function publicDeal(d: Deal & { reviews?: Review[] }) {
   return {
     id: d.id,
     listingId: d.listingId,
@@ -72,6 +72,6 @@ export function publicDeal(d: Deal & { review?: Review | null }) {
     pickupLng: d.pickupLng,
     status: d.status,
     createdAt: d.createdAt,
-    reviewed: Boolean(d.review),
+    reviewed: (d.reviews ?? []).length > 0,
   };
 }

@@ -3,7 +3,24 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function ReportForm({ listingId }: { listingId: string }) {
+export type ReportTarget =
+  | { type: "listing"; id: string }
+  | { type: "user"; id: string }
+  | { type: "message"; id: string };
+
+const KEY = {
+  listing: "listingId",
+  user: "targetUserId",
+  message: "messageId",
+} as const;
+
+const DONE: Record<ReportTarget["type"], string> = {
+  listing: "Thanks — a moderator will review this listing.",
+  user: "Thanks — a moderator will review this account.",
+  message: "Thanks — a moderator will review this message.",
+};
+
+export default function ReportForm({ target }: { target: ReportTarget }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -18,7 +35,7 @@ export default function ReportForm({ listingId }: { listingId: string }) {
     const res = await fetch("/api/reports", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ listingId, reason: fd.get("reason") }),
+      body: JSON.stringify({ reason: fd.get("reason"), [KEY[target.type]]: target.id }),
     });
     const data = await res.json().catch(() => null);
     setPending(false);
@@ -32,7 +49,7 @@ export default function ReportForm({ listingId }: { listingId: string }) {
   }
 
   if (done) {
-    return <p className="mt-2 text-xs text-neutral-600">Thanks — a moderator will review it.</p>;
+    return <p className="mt-2 text-xs text-neutral-600">{DONE[target.type]}</p>;
   }
 
   return (

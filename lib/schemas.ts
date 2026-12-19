@@ -77,10 +77,17 @@ export const reviewInput = z.object({
   comment: z.string().trim().max(500).optional(),
 });
 
-export const reportInput = z.object({
-  listingId: z.string().min(1),
-  reason: z.string().trim().min(5, "Tell us what is wrong.").max(300),
-});
+export const reportInput = z
+  .object({
+    listingId: z.string().min(1).optional(),
+    targetUserId: z.string().min(1).optional(),
+    messageId: z.string().min(1).optional(),
+    reason: z.string().trim().min(5, "Tell us what is wrong.").max(300),
+  })
+  .refine(
+    (v) => [v.listingId, v.targetUserId, v.messageId].filter(Boolean).length === 1,
+    { message: "Report exactly one listing, user or message." },
+  );
 
 export const modActionInput = z.object({
   action: z.enum(["remove", "dismiss"]),

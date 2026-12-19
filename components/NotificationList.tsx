@@ -39,6 +39,7 @@ const ICONS: Record<string, LucideIcon> = {
   REVIEW_RECEIVED: Star,
   REPORT_RECEIVED: Flag,
   LISTING_REMOVED: Trash,
+  MESSAGE_REMOVED: Trash,
   ACCOUNT_SUSPENDED: Ban,
   ACCOUNT_REINSTATED: ShieldCheck,
   MESSAGE_RECEIVED: MessageCircle,

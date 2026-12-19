@@ -73,6 +73,8 @@ test("the seller sees every pending offer and accepting one declines the rest", 
     .locator("li", { hasText: "Offers Buyer One" })
     .getByRole("button", { name: "Accept" });
   await firstOffer.click();
+  await expect(seller).toHaveURL(/\/me\/chats\/[^/]+$/);
+  await seller.goto(listingPath);
   await expect(seller.getByText("Accepted — Offers Buyer One")).toBeVisible();
   await expect(seller.getByText("0 pending")).toBeVisible();
 

@@ -44,7 +44,7 @@ export default async function MyDealsPage() {
         },
       },
       buyer: { select: { id: true, name: true } },
-      review: { select: { id: true } },
+      reviews: { select: { id: true, authorId: true, rating: true } },
     },
   });
 
@@ -72,7 +72,8 @@ export default async function MyDealsPage() {
                     : (["cancel"] as const)
                   : ([] as const);
 
-            const canReview = deal.status === "COMPLETED" && !deal.review;
+            const myReview = deal.reviews.find((review) => review.authorId === user.id);
+            const canReview = deal.status === "COMPLETED" && !myReview;
             const spots = deal.listing.seller.spots;
             const live = deal.status === "PENDING" || deal.status === "ACCEPTED";
 
@@ -153,9 +154,10 @@ export default async function MyDealsPage() {
                         dealId={deal.id}
                         actions={[...actions]}
                         labels={!isSeller && deal.status === "PENDING" ? { cancel: "Cancel offer" } : undefined}
+                        goToChatOnAccept
                       />
                       {canReview && <ReviewForm dealId={deal.id} />}
-                      {deal.review && <span className="text-xs text-neutral-500">You already rated this deal.</span>}
+                      {myReview && <span className="text-xs text-neutral-500">You already rated this deal.</span>}
                     </div>
                   </div>
                 </div>

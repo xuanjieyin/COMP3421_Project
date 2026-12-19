@@ -14,32 +14,80 @@ export const PATCH = route(async (req, ctx: Ctx) => {
 
   const report = await prisma.report.findUnique({
     where: { id },
-    include: { listing: { select: { title: true, sellerId: true } } },
+    include: {
+      listing: { select: { id: true, title: true, sellerId: true } },
+      targetUser: { select: { id: true, name: true } },
+      message: { select: { id: true, senderId: true, conversationId: true } },
+    },
   });
   if (!report) throw new HttpError(404, "NOT_FOUND", "That report does not exist.");
   if (report.status !== "OPEN") {
     throw new HttpError(409, "ALREADY_HANDLED", "This report has already been handled.");
   }
+  if (action === "remove" && report.targetUserId === moderator.id) {
+    throw new HttpError(400, "SELF", "You cannot suspend yourself.");
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
-    if (action === "remove") {
-      await tx.listing.update({
-        where: { id: report.listingId },
-        data: { status: "REMOVED" },
-      });
-      await notify(tx, [
-        {
-          userId: report.listing.sellerId,
-          type: "LISTING_REMOVED",
-          message: `A moderator removed your listing ${quote(report.listing.title)}.`,
-          href: `/listings/${report.listingId}`,
-        },
-      ]);
-    }
-    return tx.report.update({
-      where: { id },
+    const claimed = await tx.report.updateMany({
+      where: { id, status: "OPEN" },
       data: { status: action === "remove" ? "ACTIONED" : "DISMISSED" },
     });
+    if (claimed.count !== 1) {
+      throw new HttpError(409, "ALREADY_HANDLED", "This report has already been handled.");
+    }
+
+    if (action === "remove") {
+      if (report.listing) {
+        const removed = await tx.listing.updateMany({
+          where: { id: report.listing.id, status: { not: "REMOVED" } },
+          data: { status: "REMOVED" },
+        });
+        if (removed.count === 1) {
+          await notify(tx, [
+            {
+              userId: report.listing.sellerId,
+              type: "LISTING_REMOVED",
+              message: `A moderator removed your listing ${quote(report.listing.title)}.`,
+              href: `/listings/${report.listing.id}`,
+            },
+          ]);
+        }
+      } else if (report.targetUser) {
+        const suspended = await tx.user.updateMany({
+          where: { id: report.targetUser.id, suspendedAt: null },
+          data: { suspendedAt: new Date() },
+        });
+        if (suspended.count === 1) {
+          await notify(tx, [
+            {
+              userId: report.targetUser.id,
+              type: "ACCOUNT_SUSPENDED",
+              message:
+                "A moderator suspended your account. You cannot make offers or post listings while it is suspended.",
+              href: null,
+            },
+          ]);
+        }
+      } else if (report.message) {
+        const removed = await tx.message.updateMany({
+          where: { id: report.message.id, removedAt: null },
+          data: { removedAt: new Date() },
+        });
+        if (removed.count === 1) {
+          await notify(tx, [
+            {
+              userId: report.message.senderId,
+              type: "MESSAGE_REMOVED",
+              message: "A moderator removed one of your messages after a report.",
+              href: `/me/chats/${report.message.conversationId}`,
+            },
+          ]);
+        }
+      }
+    }
+
+    return tx.report.findUniqueOrThrow({ where: { id } });
   });
 
   return NextResponse.json({
